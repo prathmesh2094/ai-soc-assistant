@@ -2,3 +2,10 @@ __pycache__/
 *.pyc
 .env
 venv/ 
+# Ignore generated data and models
+synthetic_soc_data.csv
+reference_data.csv
+*.pkl
+
+# Ignore Jupyter Notebook checkpoints
+.ipynb_checkpoints/
