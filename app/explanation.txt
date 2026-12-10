@@ -1,0 +1,70 @@
+🏗️ 1. Why are we using Folders? (The app/ structure)
+Right now, you have a file called main.py. If we put everything inside it (the database code, the ML prediction, the correlation logic, the API routes, the AI agent), main.py would become 1,000 lines long.
+
+If you had a bug on line 800, you would have to scroll through 800 lines of code to find it. It would be a nightmare.
+
+The Solution: We split the code into "Departments" (Folders). Just like a company has HR, Sales, and IT, our app has:
+
+app/database/: Deals ONLY with saving and loading data from PostgreSQL.
+
+app/ml/: Deals ONLY with training the model and generating data.
+
+app/services/: The "Managers". They take data from one department and pass it to another.
+
+app/api/: The "Front Door". It talks to the internet (FastAPI routes).
+
+📁 2. What is inside app/database/?
+We created two files here: models.py and connection.py.
+
+A. connection.py (The Phone Line)
+What it does: It reads your DATABASE_URL from the .env file and connects to Supabase (PostgreSQL).
+
+Why we need it: Every time we want to save an event, we need to "call" the database. This file holds the phone line so we don't have to re-dial every time.
+
+The get_db() function: This is a FastAPI trick. It opens the database connection when a request comes in, and automatically closes it when the request is done. If we don't close it, the database will crash because too many connections are open.
+
+B. models.py (The Blueprint)
+What it does: It defines what your database tables look like using Python classes (SQLAlchemy).
+
+Why we need it: We have 4 tables:
+
+SecurityEvent: Stores every raw log (IP, bytes, severity).
+Incident: Stores the "grouped" attacks.
+IncidentEvent: A bridge table. It links a specific event to a specific incident.
+InvestigationReport: Stores the final AI JSON report.
+📁 3. What is inside app/services/?
+We created detection_service.py and correlation_service.py. These are the Workers.
+
+A. detection_service.py (The ML Translator)
+What it does: It loads your soc_threat_model.pkl and scaler.pkl when the server starts. Then, it has a function called predict_threat().
+
+Why we need it: The API (Front Door) doesn't know how to run an ML model. It just receives JSON. So it passes the JSON to this Service. The Service takes the JSON, converts it into a Pandas DataFrame, scales it, passes it to the model, and returns the prediction (e.g., "Brute Force") and the confidence (e.g., "94%").
+
+Key detail: The FEATURES list. The model expects the data in a very specific order. This file enforces that order so the model doesn't get confused.
+
+B. correlation_service.py (The Detective)
+What it does: When an attack is detected, this file asks the database: "Is there an OPEN incident for this IP and this server in the last 30 minutes?"
+
+Why we need it: Imagine 20 Brute Force logs come in 1 minute. We don't want to create 20 different incidents. This service groups them. The first log creates an Incident. The next 19 logs get added to that same Incident.
+
+The 30-minute window: The last_updated >= time_threshold line ensures that if an attack stops for 30 minutes, and then starts again, a new incident is created.
+
+🚀 4. The Next Step: app/api/events.py (The Front Door)
+Now we need to build the endpoint that actually receives the logs.
+
+This file will:
+
+Receive the JSON log.
+
+Call the detection_service to get the ML prediction.
+
+Save the event to the database.
+
+Call the correlation_service to group it into an incident.
+
+If a new incident is created, trigger the LangGraph Agent (we will add this later).
+
+Does this breakdown make sense?
+
+If yes, tell me, and I will give you app/api/events.py line-by-line, explaining exactly how it connects the ML model to the database!
+
