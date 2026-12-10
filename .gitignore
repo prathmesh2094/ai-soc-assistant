@@ -1,11 +1,16 @@
-__pycache__/ 
+__pycache__/
 *.pyc
 .env
-venv/ 
+venv/
+.conda/
+.DS_Store
+
 # Ignore generated data and models
 synthetic_soc_data.csv
+soc_ml_data.csv
 reference_data.csv
 *.pkl
 
 # Ignore Jupyter Notebook checkpoints
 .ipynb_checkpoints/
+explanation.txt
