@@ -127,3 +127,26 @@ def ingest_event(log: SecurityLogInput, background_tasks: BackgroundTasks, db: S
         "incident_id": correlation_result["incident_id"],
         "message": correlation_result["message"]
     }
+
+@router.get("/incidents")
+def get_incidents(db: Session = Depends(get_db)):
+    """Fetches all incidents and their associated AI reports."""
+    incidents = db.query(Incident).order_by(Incident.created_at.desc()).all()
+    
+    result = []
+    for inc in incidents:
+        # Find the latest report for this incident
+        report = db.query(InvestigationReport).filter(
+            InvestigationReport.incident_id == inc.id
+        ).order_by(InvestigationReport.generated_at.desc()).first()
+        
+        result.append({
+            "incident_id": inc.id,
+            "source_ip": inc.source_ip,
+            "destination_asset": inc.destination_asset,
+            "status": inc.status,
+            "created_at": inc.created_at.isoformat(),
+            "ai_report": report.report_json if report else "Pending AI Investigation..."
+        })
+        
+    return {"total": len(result), "incidents": result}
