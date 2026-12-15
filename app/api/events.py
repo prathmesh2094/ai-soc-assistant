@@ -208,9 +208,14 @@ def ingest_event(log: SecurityLogInput, background_tasks: BackgroundTasks, db: S
 # 8. GET INCIDENTS ENDPOINT
 # ==========================================
 @router.get("/incidents")
-def get_incidents(db: Session = Depends(get_db)):
-    incidents = db.query(Incident).order_by(Incident.created_at.desc()).all()
-
+def get_incidents(skip: int = 0, limit: int = 20, db: Session = Depends(get_db)):
+    incidents = (
+        db.query(Incident)
+        .order_by(Incident.created_at.desc())
+        .offset(skip)
+        .limit(limit)
+        .all()
+    )
     result = []
     for inc in incidents:
         report = db.query(InvestigationReport).filter(

@@ -1,4 +1,5 @@
 import streamlit as st
+import os
 import requests
 import json
 
@@ -8,7 +9,7 @@ st.title("🛡️ AI-Powered SOC Assistant")
 st.markdown("Monitor live security events, ML threat detections, and AI investigation reports.")
 
 # 2. The URL of your FastAPI backend
-API_URL = "http://127.0.0.1:8000"
+API_URL = os.getenv("SOC_API_URL", "http://127.0.0.1:8000")
 
 # 3. Create Tabs for the UI
 tab1, tab2 = st.tabs(["🚨 Live Incident Feed", "📝 Submit Test Log"])
@@ -22,7 +23,7 @@ with tab1:
         
     try:
         # Fetch incidents from FastAPI
-        response = requests.get(f"{API_URL}/incidents")
+        response = requests.get(f"{API_URL}/incidents", params={"skip": 0, "limit": 20}, timeout=15)
         
         if response.status_code == 200:
             data = response.json()
@@ -50,35 +51,32 @@ with tab1:
                             st.error("❌ AI investigation failed. Check backend logs.")
                         else:
                             try:
-                                # Clean up potential markdown formatting from the LLM
                                 clean_json = inc["ai_report"].strip("```json\n").strip("```").strip()
                                 report_data = json.loads(clean_json)
-                                
-                                # 1. Show the Summary
-                                st.info(report_data.get("summary", "No summary provided."))
-                                
-                                # 2. Show Investigation Findings
-                                st.markdown("#### 🔍 Findings")
-                                inv = report_data.get("investigation", {})
-                                
-                                ip_rep = inv.get("ip_reputation", "Unknown")
-                                if isinstance(ip_rep, dict):
-                                    ip_rep = ip_rep.get("description", str(ip_rep))
-                                
-                                st.write(f"- **IP Reputation:** {ip_rep}")
-                                st.write(f"- **Past Events Found:** {len(inv.get('past_events', []))} events")
-                                
-                                # 3. Show Recommended Actions
+
+                                # Safe access with defaults
+                                summary = report_data.get("summary", "No summary provided.")
+                                st.info(summary)
+
+                                st.markdown("#### 🔍 Investigation Findings")
+                                investigation = report_data.get("investigation", {})
+
+                                if isinstance(investigation, dict) and investigation:
+                                    # Show the entire investigation object as formatted JSON.
+                                    # This handles any key names the LLM chose.
+                                    st.json(investigation)
+                                else:
+                                    st.write("No investigation findings returned.")
+
                                 st.markdown("#### 🛡️ Recommended Actions")
                                 actions = report_data.get("recommended_actions", [])
-                                if actions:
+                                if isinstance(actions, list) and actions:
                                     for action in actions:
                                         st.write(f"- {action}")
                                 else:
                                     st.write("No actions recommended.")
-                                    
-                            except Exception as e:
-                                # If parsing fails, show the raw text
+
+                            except Exception:
                                 st.warning("Could not parse AI report into a nice format. Showing raw output:")
                                 st.text(inc["ai_report"])
                                 
@@ -130,7 +128,7 @@ with tab2:
             }
             
             with st.spinner("Sending log to FastAPI..."):
-                response = requests.post(f"{API_URL}/events/ingest", json=payload)
+                response = requests.post(f"{API_URL}/events/ingest", json=payload, timeout=15)
                 
                 if response.status_code == 200:
                     st.success("Log successfully ingested!")
