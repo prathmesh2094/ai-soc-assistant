@@ -1,27 +1,122 @@
-# 🛡️ AI-Powered SOC Assistant
+# AI-Powered SOC Assistant (Version 1)
 
-An end-to-end, AI-driven Security Operations Center (SOC) assistant that ingests security logs, detects threats using Machine Learning, correlates events into incidents, and autonomously investigates them using a LangGraph Agentic AI workflow.
+An end-to-end SOC assistant prototype that ingests security events, classifies threats with ML, correlates events into incidents, investigates incidents with a LangGraph agent, retrieves SOC playbook knowledge via RAG, and displays results in a Streamlit dashboard.
 
-## 🏗️ Architecture
+## What is implemented 
 
-The system uses a **Hybrid ML + Agentic AI** architecture:
+- Synthetic scenario-based security data generator
+- ML threat classifier (Logistic Regression, Random Forest, XGBoost compared; best selected by Macro F1)
+- FastAPI ingestion API with strict Pydantic validation
+- PostgreSQL persistence with four core tables
+- Incident correlation by source IP + destination asset + 30-minute rolling window
+- Investigation lifecycle separated from incident lifecycle
+- Single LangGraph ReAct agent using Groq
+- Read-only investigation tools:
+  - IP reputation (mock / simulated)
+  - IP history from PostgreSQL
+  - Hardcoded playbook lookup
+  - RAG retrieval from ChromaDB
+- RAG pipeline with ChromaDB and local embedding model
+- Structured AI incident reports validated with Pydantic
+- Evidence source citations and limitations in reports
+- Streamlit dashboard for incident feed and log submission
+- Basic automated tests with pytest
 
-1. **Ingestion & Detection (FastAPI + ML):** Receives JSON logs, validates them with Pydantic, and scores them using a pre-trained Logistic Regression model.
-2. **Correlation Engine (PostgreSQL):** Groups related malicious events (e.g., same IP, same target) into a single "Incident" within a 30-minute rolling window.
-3. **AI Investigation (LangGraph + Groq):** When an incident is created, a background task triggers an LLM Agent. The Agent uses read-only tools to query the database, check IP reputation, retrieve SOC playbooks, and generate a structured JSON report.
-4. **Dashboard (Streamlit):** A web interface for analysts to submit test logs, view live incidents, and read the AI's investigation reports.
+## What is NOT implemented yet
 
-## 🛠️ Technology Stack
+- Multi-agent architecture
+- MCP integration
+- Real external threat intelligence provider
+- Real production authentication / authorization
+- Durable background job queue
+- MITRE ATT&CK document ingestion
+- Deployment configuration (Docker, PaaS)
 
-*   **Backend:** Python, FastAPI, Uvicorn, Pydantic
-*   **Machine Learning:** Scikit-Learn (Logistic Regression, Random Forest, XGBoost)
-*   **Agentic AI:** LangGraph, LangChain, Groq (Llama-3 / GPT-OSS-20b)
-*   **Database:** PostgreSQL (Supabase), Redis (Upstash)
-*   **Frontend:** Streamlit
+## Architecture
 
-## 🚀 Setup & Installation
+```text
+Security Event
+   ↓
+FastAPI /events/ingest (Pydantic validation)
+   ↓
+ML Detection Service (scikit-learn model + scaler)
+   ↓
+PostgreSQL security_events
+   ↓
+Correlation Service (IP + asset + 30 min window)
+   ↓
+New Incident → Background Task
+   ↓
+LangGraph Agent (Groq)
+   ├── check_ip_reputation (mock)
+   ├── search_ip_history (PostgreSQL)
+   ├── get_soc_playbook (hardcoded)
+   └── search_soc_playbooks (ChromaDB RAG)
+   ↓
+Validated Investigation Report → PostgreSQL
+   ↓
+Streamlit Dashboard
 
-### 1. Clone the repository
-```bash
-git clone https://github.com/YOUR_USERNAME/ai-soc-assistant.git
+##Project structure
+
+ai-soc-assistant/
+├── app/
+│   ├── agent/            # LangGraph ReAct agent
+│   ├── api/              # FastAPI routes
+│   ├── database/         # SQLAlchemy models and connection
+│   ├── ml/               # Synthetic data, training, model artifacts
+│   ├── rag/              # ChromaDB ingestion and retrieval
+│   ├── schemas/          # Pydantic report schema
+│   ├── services/         # Detection and correlation services
+│   ├── tools/            # Agent tools
+│   └── main.py           # FastAPI entry point
+├── dashboard/            # Streamlit frontend
+├── notebooks/            # Prototype notebooks
+├── tests/                # pytest tests
+├── .env                  # Local secrets (not committed)
+├── .gitignore
+├── requirements.txt
+└── README.md
+
+
+##Setup
+
+###1. Clone
+
+git clone https://github.com/prathmesh2094/ai-soc-assistant.git
 cd ai-soc-assistant
+
+###2. Environment
+
+conda create -n soc-assistant python=3.10
+conda activate soc-assistant
+pip install -r requirements.txt
+
+###3. Configure .env
+env
+DATABASE_URL="postgresql://..."
+GROQ_API_KEY="gsk_..."
+
+###4. Generate data and train model
+
+python app/ml/generate_data.py
+python app/ml/train_model.py
+
+###5. Ingest SOC documents into ChromaDB
+
+python app/rag/ingest.py
+
+###6. Run
+Terminal 1 — Backend:
+uvicorn app.main:app --reload
+
+Terminal 2 — Dashboard:
+python -m streamlit run dashboard/app.py
+
+Backend docs: http://127.0.0.1:8000/docs
+Dashboard: http://localhost:8501
+
+Tests
+
+pytest
+
