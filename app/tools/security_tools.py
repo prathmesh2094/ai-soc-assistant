@@ -52,7 +52,8 @@ def get_soc_playbook(threat_type: str) -> str:
 def search_soc_playbooks(query: str) -> str:
     """
     Search the SOC knowledge base (playbooks, MITRE guidance) for relevant
-    investigation and response guidance. Returns retrieved passages with source names.
+    investigation and response guidance.
+    Returns retrieved passages with explicit source labels that must be cited.
     """
     results = search_soc_knowledgebase(query, n_results=2)
 
@@ -61,6 +62,8 @@ def search_soc_playbooks(query: str) -> str:
 
     formatted = []
     for r in results:
-        formatted.append(f"[Source: {r['source']} | chunk {r['chunk_id']}]\n{r['text']}")
+        formatted.append(
+            f"[SOURCE: {r['source']} | CHUNK: {r['chunk_id']}]\n{r['text']}"
+        )
 
     return "\n\n---\n\n".join(formatted)
