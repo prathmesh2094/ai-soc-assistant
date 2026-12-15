@@ -33,7 +33,8 @@ with tab1:
             else:
                 for inc in incidents:
                     # Use a colored box based on status
-                    status_color = "🔴" if inc["status"] == "OPEN" else "🟢"
+                    inv_status = inc.get("investigation_status", "PENDING")
+                    status_color = "🟡" if inv_status in ("PENDING", "RUNNING") else ("🟢" if inv_status == "COMPLETED" else "🔴")
                     
                     with st.expander(f"{status_color} Incident {inc['incident_id'][:8]}... | IP: {inc['source_ip']} | Asset: {inc['destination_asset']}"):
                         st.write(f"**Status:** {inc['status']}")
@@ -43,8 +44,10 @@ with tab1:
                         st.markdown("### 🤖 AI Investigation Report")
                         
                         # Check if the AI has actually finished
-                        if inc["status"] == "OPEN" and "Pending" in inc["ai_report"]:
+                        if inv_status in ("PENDING", "RUNNING"):
                             st.warning("⏳ The AI Agent is currently investigating this incident. Please refresh in a few seconds.")
+                        elif inv_status == "FAILED":
+                            st.error("❌ AI investigation failed. Check backend logs.")
                         else:
                             try:
                                 # Clean up potential markdown formatting from the LLM

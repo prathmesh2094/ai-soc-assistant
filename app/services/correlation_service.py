@@ -4,17 +4,12 @@ from app.database.models import Incident, IncidentEvent, SecurityEvent
 import uuid
 
 def correlate_event(db: Session, event: SecurityEvent, ml_prediction: dict) -> dict:
-    """
-    Takes a newly saved event and ML prediction. 
-    Checks if it belongs to an existing incident or creates a new one.
-    """
-    # If the ML model says it's Benign (class 0), we don't create an incident.
     if ml_prediction["class_id"] == 0:
         return {"incident_created": False, "incident_id": None, "message": "Benign event ignored."}
 
-    # 1. Look for an OPEN incident for this source_ip AND destination_asset in the last 30 mins
     time_threshold = datetime.utcnow() - timedelta(minutes=30)
-    
+
+    # Only look at incident lifecycle status, not investigation status
     existing_incident = db.query(Incident).filter(
         Incident.source_ip == event.source_ip,
         Incident.destination_asset == event.destination_asset,
@@ -23,36 +18,41 @@ def correlate_event(db: Session, event: SecurityEvent, ml_prediction: dict) -> d
     ).first()
 
     if existing_incident:
-        # Add to existing incident
         incident_id = existing_incident.id
         existing_incident.last_updated = datetime.utcnow()
-        db.commit()
         message = "Event added to existing incident."
+        created = False
     else:
-        # Create a new incident
         incident_id = str(uuid.uuid4())
         new_incident = Incident(
             id=incident_id,
             source_ip=event.source_ip,
             destination_asset=event.destination_asset,
-            status="OPEN"
+            status="OPEN",
+            investigation_status="PENDING"
         )
         db.add(new_incident)
         db.commit()
         message = "New incident created."
+        created = True
 
-    # 2. Link the event to the incident
-    link = IncidentEvent(
-        id=str(uuid.uuid4()),
-        incident_id=incident_id,
-        event_id=event.id
-    )
-    db.add(link)
-    db.commit()
+    # Prevent duplicate link for same event
+    already_linked = db.query(IncidentEvent).filter(
+        IncidentEvent.incident_id == incident_id,
+        IncidentEvent.event_id == event.id
+    ).first()
 
-    # Return the incident ID so FastAPI knows whether to trigger the Agent
+    if not already_linked:
+        link = IncidentEvent(
+            id=str(uuid.uuid4()),
+            incident_id=incident_id,
+            event_id=event.id
+        )
+        db.add(link)
+        db.commit()
+
     return {
-        "incident_created": not bool(existing_incident),
+        "incident_created": created,
         "incident_id": incident_id,
         "message": message
     }

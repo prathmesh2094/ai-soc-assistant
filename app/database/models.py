@@ -24,7 +24,14 @@ class Incident(Base):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     source_ip = Column(String)
     destination_asset = Column(String)
+
+    # Human-facing lifecycle
     status = Column(String, default="OPEN")
+
+    # AI investigation lifecycle (NEW)
+    investigation_status = Column(String, default="PENDING")
+    investigation_error = Column(String, nullable=True)
+
     created_at = Column(DateTime, default=datetime.utcnow)
     last_updated = Column(DateTime, default=datetime.utcnow)
 
@@ -39,4 +46,5 @@ class InvestigationReport(Base):
     id = Column(String, primary_key=True, default=lambda: str(uuid.uuid4()))
     incident_id = Column(String, ForeignKey("incidents.id"))
     report_json = Column(String)
+    generated_at = Column(DateTime, default=datetime.utcnow)
     generated_at = Column(DateTime, default=datetime.utcnow)
