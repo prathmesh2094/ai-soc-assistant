@@ -7,7 +7,7 @@ from langgraph.graph import StateGraph, END
 from langgraph.prebuilt import ToolNode
 
 # Import your tools
-from app.tools.security_tools import search_ip_history, check_ip_reputation, get_soc_playbook
+from app.tools.security_tools import search_ip_history, check_ip_reputation, get_soc_playbook ,search_soc_playbooks
 
 load_dotenv()
 
@@ -23,7 +23,7 @@ llm = ChatGroq(
 )
 
 # 3. Bind the tools to the LLM so it knows they exist
-tools = [search_ip_history, check_ip_reputation, get_soc_playbook]
+tools = [search_ip_history, check_ip_reputation, get_soc_playbook , search_soc_playbooks]
 llm_with_tools = llm.bind_tools(tools)
 
 # 4. The Agent Node (The Brain)

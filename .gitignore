@@ -14,3 +14,5 @@ reference_data.csv
 # Ignore Jupyter Notebook checkpoints
 .ipynb_checkpoints/
 explanation.txt
+
+app/rag/chroma_db/

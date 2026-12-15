@@ -2,6 +2,7 @@ from langchain_core.tools import tool
 from sqlalchemy.orm import Session
 from app.database.connection import SessionLocal
 from app.database.models import SecurityEvent
+from app.rag.retrieval import search_soc_knowledgebase
 import json
 
 @tool
@@ -46,3 +47,20 @@ def get_soc_playbook(threat_type: str) -> str:
         "SQL Injection": "1. Check the WAF logs. 2. Sanitize all input fields. 3. Review the database for unauthorized access."
     }
     return playbooks.get(threat_type, "No specific playbook found. Escalate to Tier 2 Analyst.")
+
+@tool
+def search_soc_playbooks(query: str) -> str:
+    """
+    Search the SOC knowledge base (playbooks, MITRE guidance) for relevant
+    investigation and response guidance. Returns retrieved passages with source names.
+    """
+    results = search_soc_knowledgebase(query, n_results=2)
+
+    if not results:
+        return "No relevant SOC knowledge found."
+
+    formatted = []
+    for r in results:
+        formatted.append(f"[Source: {r['source']} | chunk {r['chunk_id']}]\n{r['text']}")
+
+    return "\n\n---\n\n".join(formatted)
