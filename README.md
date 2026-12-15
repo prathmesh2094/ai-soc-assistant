@@ -57,7 +57,7 @@ Validated Investigation Report → PostgreSQL
    ↓
 Streamlit Dashboard
 
-##Project structure
+## Project structure
 
 ai-soc-assistant/
 ├── app/
@@ -79,34 +79,34 @@ ai-soc-assistant/
 └── README.md
 
 
-##Setup
+## Setup
 
-###1. Clone
+### 1. Clone
 
 git clone https://github.com/prathmesh2094/ai-soc-assistant.git
 cd ai-soc-assistant
 
-###2. Environment
+### 2. Environment
 
 conda create -n soc-assistant python=3.10
 conda activate soc-assistant
 pip install -r requirements.txt
 
-###3. Configure .env
+### 3. Configure .env
 env
 DATABASE_URL="postgresql://..."
 GROQ_API_KEY="gsk_..."
 
-###4. Generate data and train model
+### 4. Generate data and train model
 
 python app/ml/generate_data.py
 python app/ml/train_model.py
 
-###5. Ingest SOC documents into ChromaDB
+### 5. Ingest SOC documents into ChromaDB
 
 python app/rag/ingest.py
 
-###6. Run
+### 6. Run
 Terminal 1 — Backend:
 uvicorn app.main:app --reload
 
