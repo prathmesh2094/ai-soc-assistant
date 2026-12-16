@@ -116,7 +116,7 @@ python -m streamlit run dashboard/app.py
 Backend docs: http://127.0.0.1:8000/docs
 Dashboard: http://localhost:8501
 
-Tests
+### Tests
 
 pytest
 
