@@ -1,7 +1,69 @@
 
 from pydantic import BaseModel, Field, ConfigDict
 from typing import List, Optional, Literal
+from app.schemas.findings import EvidenceBackedFinding, EvidenceBackedRecommendation, InvestigationVerdict
+from pydantic import model_validator
 
+class MultiAgentReportSchema(BaseModel):
+
+    model_config = ConfigDict(extra="forbid")
+
+    incident_id: str = Field(min_length=1)
+
+    summary: str = Field(min_length=10)
+
+    suspected_threat: str | None = None
+
+    verdict: InvestigationVerdict
+
+    findings: list[EvidenceBackedFinding] = Field(
+        default_factory=list
+    )
+
+    threat_assessment: str = Field(min_length=10)
+
+    recommended_actions: list[
+        EvidenceBackedRecommendation
+    ] = Field(default_factory=list)
+
+    evidence_sources: list[str] = Field(
+        default_factory=list
+    )
+
+    limitations: list[str] = Field(
+        default_factory=list
+    )
+
+    @model_validator(mode="after")
+    def validate_report(self):
+
+        if self.verdict in (
+            "supported",
+            "contradicted"
+        ):
+
+            if not any(
+                finding.finding_type in (
+                    "observation",
+                    "inference"
+                )
+                for finding in self.findings
+            ):
+                raise ValueError(
+                    "Verdict requires evidence-backed findings"
+                )
+
+        if self.verdict == "inconclusive":
+
+            if not any(
+                item.strip()
+                for item in self.limitations
+            ):
+                raise ValueError(
+                    "Inconclusive report requires limitations"
+                )
+
+        return self
 
 # ============================================================
 # 1. INVESTIGATION DETAILS SCHEMA
