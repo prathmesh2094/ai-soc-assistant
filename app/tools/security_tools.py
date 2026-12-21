@@ -1,3 +1,5 @@
+import os
+import requests
 from langchain_core.tools import tool
 from sqlalchemy.orm import Session
 from app.database.connection import SessionLocal
