@@ -58,6 +58,7 @@ class SOCState(TypedDict, total=False):
     incident_context: dict
     incident_statistics: dict
     intelligence_status: str
+    
 
     # 2. Evidence management
     evidence_registry: Annotated[ dict[str, dict[str, Any]] ,merge_evidence]
@@ -83,14 +84,15 @@ class SOCState(TypedDict, total=False):
     investigation_report: dict
     validation_result: dict
     validation_errors: list[str]
+    report_status: str
+    validation_status: str
+    validation_history: list[dict]
+    review_reason: str
 
     # 6. Execution control
-    priority: Literal[
-        "low", "medium", "high", "critical"
-    ]
+    priority: Literal["low", "medium", "high", "critical"]
 
     investigation_rounds: int
     intelligence_rounds: int
     report_retry_count: int
-
     investigation_status: str
