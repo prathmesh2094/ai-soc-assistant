@@ -58,7 +58,13 @@ class SOCState(TypedDict, total=False):
     incident_context: dict
     incident_statistics: dict
     intelligence_status: str
-    
+    initial_priority: dict
+    final_priority: dict
+    priority_status: str
+    requires_human_review: bool
+    workflow_status: str
+    finalization_status: str
+    completed_at: str
 
     # 2. Evidence management
     evidence_registry: Annotated[ dict[str, dict[str, Any]] ,merge_evidence]

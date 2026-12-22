@@ -1,0 +1,65 @@
+---
+config:
+  flowchart:
+    curve: linear
+---
+graph TD;
+	__start__([<p>__start__</p>]):::first
+	evidence_loader(evidence_loader)
+	initial_priority(initial_priority)
+	investigator(investigator)
+	investigation_tools(investigation_tools)
+	investigation_findings(investigation_findings)
+	threat_intelligence(threat_intelligence)
+	intelligence_tools(intelligence_tools)
+	intelligence_findings(intelligence_findings)
+	skip_intelligence(skip_intelligence)
+	intelligence_failure(intelligence_failure)
+	report_generator(report_generator)
+	deterministic_validation(deterministic_validation)
+	semantic_validation(semantic_validation)
+	correction(correction)
+	final_priority(final_priority)
+	human_review(human_review)
+	finalize(finalize)
+	__end__([<p>__end__</p>]):::last
+	__start__ --> evidence_loader;
+	correction -.-> human_review;
+	correction -.-> report_generator;
+	deterministic_validation -.-> correction;
+	deterministic_validation -.-> human_review;
+	deterministic_validation -.-> semantic_validation;
+	evidence_loader -.-> human_review;
+	evidence_loader -.-> initial_priority;
+	final_priority -.-> finalize;
+	final_priority -.-> human_review;
+	finalize -. &nbsp;end&nbsp; .-> __end__;
+	finalize -.-> human_review;
+	initial_priority -.-> human_review;
+	initial_priority -.-> investigator;
+	intelligence_failure --> report_generator;
+	intelligence_findings -.-> intelligence_failure;
+	intelligence_findings -.-> report_generator;
+	intelligence_tools -. &nbsp;failure&nbsp; .-> intelligence_failure;
+	intelligence_tools -. &nbsp;intelligence&nbsp; .-> threat_intelligence;
+	investigation_findings -.-> human_review;
+	investigation_findings -.-> skip_intelligence;
+	investigation_findings -.-> threat_intelligence;
+	investigation_tools -. &nbsp;failure&nbsp; .-> human_review;
+	investigation_tools -.-> investigator;
+	investigator -. &nbsp;failure&nbsp; .-> human_review;
+	investigator -. &nbsp;findings&nbsp; .-> investigation_findings;
+	investigator -. &nbsp;tools&nbsp; .-> investigation_tools;
+	report_generator -.-> deterministic_validation;
+	report_generator -.-> human_review;
+	semantic_validation -.-> correction;
+	semantic_validation -.-> final_priority;
+	semantic_validation -.-> human_review;
+	skip_intelligence --> report_generator;
+	threat_intelligence -. &nbsp;failure&nbsp; .-> intelligence_failure;
+	threat_intelligence -. &nbsp;findings&nbsp; .-> intelligence_findings;
+	threat_intelligence -. &nbsp;tools&nbsp; .-> intelligence_tools;
+	human_review --> __end__;
+	classDef default fill:#f2f0ff,line-height:1.2
+	classDef first fill-opacity:0
+	classDef last fill:#bfb6fc
