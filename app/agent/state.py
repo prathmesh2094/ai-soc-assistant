@@ -57,6 +57,7 @@ class SOCState(TypedDict, total=False):
     incident_id: str
     incident_context: dict
     incident_statistics: dict
+    intelligence_status: str
 
     # 2. Evidence management
     evidence_registry: Annotated[ dict[str, dict[str, Any]] ,merge_evidence]
