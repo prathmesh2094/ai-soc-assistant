@@ -16,3 +16,12 @@ reference_data.csv
 explanation.txt
 
 app/rag/chroma_db/
+
+# Temporary RAG inspection scripts
+/inspect_pdfs.py
+
+# Downloaded reference archives
+/soc_references.zip
+
+# Local authoritative reference documents
+/app/rag/documents/references/
