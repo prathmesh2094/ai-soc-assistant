@@ -247,24 +247,24 @@ def load_markdown(
 
 
 # ============================================================
-# 4. HTML CONTENT EXTRACTION
+# 4. STRUCTURE-AWARE HTML CONTENT EXTRACTION
 # ============================================================
 
-def extract_html_content( soup: BeautifulSoup, organization: str,) -> str:
+def extract_html_content(soup: BeautifulSoup,organization: str,) -> str:
     """
-    Extract meaningful content from supported
-    authoritative HTML documents.
+    Extract meaningful HTML content while preserving
+    headings, paragraphs, lists and table rows.
     """
 
-    # Select the main content container based
-    # on the document's organization.
-
+    # Select the organization-specific content container.
     if organization == "MITRE":
+
         container = soup.select_one(
             "div#v-tabContent"
         )
 
     elif organization == "OWASP":
+
         container = soup.select_one(
             "article.md-content__inner"
         )
@@ -274,14 +274,16 @@ def extract_html_content( soup: BeautifulSoup, organization: str,) -> str:
             f"Unsupported organization: {organization}"
         )
 
-    # Reject unexpected HTML layouts instead
-    # of silently extracting incorrect content.
+    # Reject unexpected HTML layouts.
     if container is None:
         raise ValueError(
             f"Main content not found for {organization}"
         )
 
-    # Remove unnecessary HTML elements.
+    # --------------------------------------------------------
+    # REMOVE UNWANTED HTML ELEMENTS
+    # --------------------------------------------------------
+
     unwanted_tags = [
         "script",
         "style",
@@ -296,25 +298,153 @@ def extract_html_content( soup: BeautifulSoup, organization: str,) -> str:
     for tag in container.find_all(unwanted_tags):
         tag.decompose()
 
-    # Remove heading permalink symbols from OWASP.
+    # Remove heading permalink symbols.
     for tag in container.select("a.headerlink"):
         tag.decompose()
 
-    # Extract readable text from the HTML.
+    # Remove MITRE breadcrumb navigation.
+    if organization == "MITRE":
+
+        for tag in container.select(".breadcrumb"):
+            tag.decompose()
+
+    # --------------------------------------------------------
+    # PRESERVE TABLE STRUCTURE
+    # --------------------------------------------------------
+
+    # Convert each table into readable rows.
+    # Separate individual cells using a pipe character.
+
+    for table in container.find_all("table"):
+
+        rows = []
+
+        for row in table.find_all("tr"):
+
+            cells = row.find_all(
+                ["th", "td"],
+                recursive=False,
+            )
+
+            cell_values = []
+
+            for cell in cells:
+
+                # Extract text while preserving inline words.
+                cell_text = cell.get_text(
+                    separator=" ",
+                    strip=True,
+                )
+
+                # Normalize excessive whitespace.
+                cell_text = re.sub(
+                    r"\s+",
+                    " ",
+                    cell_text,
+                )
+
+                cell_values.append(cell_text)
+
+            # Preserve the relationship between cells.
+            if any(cell_values):
+                rows.append(" | ".join(cell_values))
+
+        # Replace the original table with readable text.
+        if rows:
+            table.replace_with(
+                "\n\n" + "\n".join(rows) + "\n\n"
+            )
+
+    # --------------------------------------------------------
+    # PRESERVE HEADING HIERARCHY
+    # --------------------------------------------------------
+
+    # Convert HTML headings into Markdown-style headings.
+    # This will help with section-aware chunking.
+
+    for heading in container.find_all(
+        ["h1", "h2", "h3", "h4", "h5", "h6"]
+    ):
+
+        level = int(heading.name[1])
+
+        heading_text = heading.get_text(
+            separator=" ",
+            strip=True,
+        )
+
+        markdown_heading = (
+            "#" * level + " " + heading_text
+        )
+
+        heading.replace_with(
+            "\n\n" + markdown_heading + "\n\n"
+        )
+
+    # --------------------------------------------------------
+    # PRESERVE LIST ITEMS
+    # --------------------------------------------------------
+
+    for item in container.find_all("li"):
+
+        # Add a bullet and preserve item boundaries.
+        item.insert_before("\n- ")
+        item.insert_after("\n")
+
+    # --------------------------------------------------------
+    # PRESERVE PARAGRAPH BOUNDARIES
+    # --------------------------------------------------------
+
+    for paragraph in container.find_all("p"):
+
+        paragraph.insert_before("\n\n")
+        paragraph.insert_after("\n\n")
+
+    # Preserve explicit HTML line breaks.
+    for line_break in container.find_all("br"):
+        line_break.replace_with("\n")
+
+    # Preserve boundaries between block containers.
+    for block in container.find_all(
+        ["div", "section", "blockquote"]
+    ):
+        block.insert_before("\n")
+        block.insert_after("\n")
+
+    # --------------------------------------------------------
+    # EXTRACT AND NORMALIZE TEXT
+    # --------------------------------------------------------
+
+    # Empty separator preserves inline text relationships.
+    # Structural boundaries have already been inserted above.
     text = container.get_text(
-        separator="\n",
-        strip=True,
+        separator="",
+        strip=False,
     )
 
-    # Remove unnecessary horizontal whitespace.
+    # Collapse unnecessary horizontal whitespace.
     text = re.sub(r"[ \t]+", " ", text)
+
+    # Remove surrounding whitespace from individual lines.
+    text = "\n".join(
+        line.strip()
+        for line in text.splitlines()
+    )
 
     # Reduce excessive blank lines.
     text = re.sub(r"\n{3,}", "\n\n", text)
 
+    # Remove surrounding whitespace.
     text = text.strip()
+    # Remove standalone information icons
+    # remaining from the MITRE website.
+    if organization == "MITRE":
+        text = re.sub(r"(?m)^[ \t]*ⓘ[ \t]*$", "", text,)
 
-    # Prevent empty documents from entering RAG.
+    # Normalize blank lines after removal.
+    text = re.sub(r"\n{3,}", "\n\n", text)
+
+    # Reject empty extracted documents.
     if not text:
         raise ValueError(
             f"Empty HTML content for {organization}"

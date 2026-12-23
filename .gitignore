@@ -15,7 +15,7 @@ reference_data.csv
 .ipynb_checkpoints/
 explanation.txt
 
-app/rag/chroma_db/
+
 
 # Temporary RAG inspection scripts
 /inspect_pdfs.py
@@ -25,3 +25,13 @@ app/rag/chroma_db/
 
 # Local authoritative reference documents
 /app/rag/documents/references/
+
+# Temporary RAG inspection scripts
+/inspect_nist.py
+/inspect_pdf_paragraphs.py
+/inspect_rag_content.py
+/inspect_tokens.py
+
+# Local vector database and backup
+/app/rag/chroma_db/
+/chroma_db_backup_v1/

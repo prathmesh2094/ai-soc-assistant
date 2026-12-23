@@ -86,3 +86,49 @@ class RAGDocument(BaseModel):
 
     # Information describing the document.
     metadata: DocumentMetadata
+
+# ============================================================
+# 3. STANDARDIZED RAG CHUNK
+# ============================================================
+
+class RAGChunk(BaseModel):
+    """
+    Represents an individual retrieval unit
+    generated from a cleaned RAGDocument.
+    """
+
+    # Reject unexpected fields and remove
+    # surrounding whitespace.
+    model_config = ConfigDict(
+        extra="forbid",
+        str_strip_whitespace=True,
+    )
+
+    # Unique and reproducible chunk identifier.
+    chunk_id: str = Field(min_length=1)
+
+    # Original chunk content extracted from
+    # the cleaned source document.
+    content: str = Field(min_length=1)
+
+    # Context-enriched content that will be
+    # passed to the embedding model.
+    embedding_text: str = Field(min_length=1)
+
+    # Inherit the original document metadata.
+    metadata: DocumentMetadata
+
+    # Preserve the hierarchical section structure.
+    # Example:
+    # ["Brute Force", "Investigation Steps"]
+    section_path: list[str] = Field(
+        default_factory=list
+    )
+
+    # Zero-based position of the chunk
+    # within the source document record.
+    chunk_index: int = Field(ge=0)
+
+    # Actual token count of embedding_text,
+    # including special tokens.
+    token_count: int = Field(gt=0)

@@ -217,3 +217,4 @@ xxhash==4.1.0
 yarl==1.25.1
 zstandard==0.25.0
 pymupdf==1.28.2
+rank-bm25==0.2.2
