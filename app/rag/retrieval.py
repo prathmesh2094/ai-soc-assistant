@@ -6,7 +6,22 @@ from app.rag.embeddings import   get_embedding_model, generate_embeddings
 import re
 from rank_bm25 import BM25Okapi
 
+# Match standalone MITRE ATT&CK technique identifiers.
+# Examples: T1078, T1110.003, MITRE T1110.004
 
+MITRE_ID_PATTERN = re.compile(
+    r"(?:MITRE\s+)?T\d{4}(?:\.\d{3})?",
+    re.IGNORECASE,
+)
+
+
+def is_exact_identifier_query(query: str) -> bool:
+    """
+    Determine whether a query contains only
+    a MITRE technique identifier.
+    """
+
+    return bool( MITRE_ID_PATTERN.fullmatch(query.strip()))
 # ============================================================
 # 1. DATABASE CONFIGURATION
 # ============================================================
@@ -468,3 +483,34 @@ def hybrid_search(   query: str, n_results: int = 5, candidate_count: int = 20,)
 
     # Return the highest-ranked unique chunks.
     return fused_results[:n_results]
+
+
+def adaptive_search( query: str, n_results: int = 5,) -> list[dict]:
+    """
+    Select the retrieval method based on query type.
+
+    Standalone MITRE identifiers use BM25.
+    Natural language queries use hybrid retrieval.
+    """
+
+    # Reject invalid queries
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("Query must be a non-empty string.")
+
+    if n_results <= 0:
+        raise ValueError("n_results must be positive.")
+
+    query = query.strip()
+
+    # Use keyword search for exact identifiers
+    if is_exact_identifier_query(query):
+        return search_bm25(
+            query,
+            n_results=n_results,
+        )
+
+    # Use hybrid retrieval for all other queries
+    return hybrid_search(
+        query,
+        n_results=n_results,
+    )

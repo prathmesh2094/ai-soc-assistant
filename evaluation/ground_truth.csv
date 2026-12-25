@@ -1,0 +1,201 @@
+query_id,category,query,chunk_id,relevant
+Q001,exact_identifiers,T1110.003,mitre_t1110_003_c0015,0
+Q001,exact_identifiers,T1110.003,nist_sp_800_63b_4_p0112_c0000,0
+Q001,exact_identifiers,T1110.003,nist_sp_800_63b_4_p0095_c0002,0
+Q001,exact_identifiers,T1110.003,auth_password_spraying_c0004,1
+Q001,exact_identifiers,T1110.003,mitre_t1110_003_c0009,1
+Q001,exact_identifiers,T1110.003,auth_password_spraying_c0007,0
+Q001,exact_identifiers,T1110.003,mitre_t1110_003_c0002,1
+Q001,exact_identifiers,T1110.003,nist_sp_800_63b_4_p0128_c0000,0
+Q001,exact_identifiers,T1110.003,nist_sp_800_63b_4_p0028_c0003,0
+Q001,exact_identifiers,T1110.003,nist_sp_800_63b_4_p0059_c0001,0
+Q002,exact_identifiers,T1110.004,nist_sp_800_63b_4_p0009_c0005,0
+Q002,exact_identifiers,T1110.004,auth_credential_stuffing_c0007,0
+Q002,exact_identifiers,T1110.004,nist_sp_800_63b_4_p0095_c0002,0
+Q002,exact_identifiers,T1110.004,nist_sp_800_63b_4_p0128_c0000,0
+Q002,exact_identifiers,T1110.004,nist_sp_800_63b_4_p0112_c0000,0
+Q002,exact_identifiers,T1110.004,auth_credential_stuffing_c0000,1
+Q002,exact_identifiers,T1110.004,mitre_t1110_004_c0001,1
+Q002,exact_identifiers,T1110.004,nist_sp_800_63b_4_p0028_c0003,0
+Q002,exact_identifiers,T1110.004,auth_credential_stuffing_c0004,1
+Q002,exact_identifiers,T1110.004,auth_credential_stuffing_c0001,1
+Q003,exact_identifiers,T1110.001,auth_password_guessing_c0000,1
+Q003,exact_identifiers,T1110.001,auth_password_guessing_c0007,0
+Q003,exact_identifiers,T1110.001,auth_authentication_log_analysis_c0007,0
+Q003,exact_identifiers,T1110.001,mitre_t1078_c0031,0
+Q003,exact_identifiers,T1110.001,mitre_t1110_003_c0002,0
+Q003,exact_identifiers,T1110.001,auth_password_guessing_c0005,1
+Q003,exact_identifiers,T1110.001,mitre_t1078_c0023,0
+Q003,exact_identifiers,T1110.001,mitre_t1110_001_c0002,1
+Q003,exact_identifiers,T1110.001,mitre_t1110_c0001,0
+Q003,exact_identifiers,T1110.001,nist_sp_800_61r3_p0027_c0001,0
+Q003,exact_identifiers,T1110.001,auth_password_guessing_c0004,1
+Q004,exact_identifiers,T1078,auth_authentication_incident_response_c0008,0
+Q004,exact_identifiers,T1078,auth_valid_account_abuse_c0009,0
+Q004,exact_identifiers,T1078,nist_sp_800_63b_4_p0009_c0005,0
+Q004,exact_identifiers,T1078,nist_sp_800_63b_4_p0095_c0002,0
+Q004,exact_identifiers,T1078,mitre_t1078_c0023,0
+Q004,exact_identifiers,T1078,mitre_t1078_c0002,0
+Q004,exact_identifiers,T1078,nist_sp_800_63b_4_p0010_c0002,0
+Q004,exact_identifiers,T1078,nist_sp_800_63b_4_p0009_c0002,0
+Q004,exact_identifiers,T1078,auth_valid_account_abuse_c0007,0
+Q004,exact_identifiers,T1078,mitre_t1078_c0014,0
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,auth_brute_force_c0003,1
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,auth_brute_force_c0000,0
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,owasp_logging_c0012,1
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,mitre_t1078_c0018,0
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,mitre_t1110_c0007,1
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,mitre_t1110_001_c0007,1
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,mitre_t1110_003_c0008,1
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,auth_brute_force_c0005,1
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,mitre_t1110_004_c0005,1
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,owasp_authentication_c0036,0
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,auth_brute_force_c0006,1
+Q006,investigation,How can we identify password spraying across multiple accounts?,auth_password_spraying_c0001,1
+Q006,investigation,How can we identify password spraying across multiple accounts?,auth_password_spraying_c0003,1
+Q006,investigation,How can we identify password spraying across multiple accounts?,auth_password_spraying_c0005,1
+Q006,investigation,How can we identify password spraying across multiple accounts?,auth_password_spraying_c0000,1
+Q006,investigation,How can we identify password spraying across multiple accounts?,auth_password_spraying_c0006,1
+Q006,investigation,How can we identify password spraying across multiple accounts?,owasp_authentication_c0059,0
+Q006,investigation,How can we identify password spraying across multiple accounts?,mitre_t1110_003_c0004,0
+Q006,investigation,How can we identify password spraying across multiple accounts?,mitre_t1110_003_c0008,1
+Q007,investigation,What evidence is required to investigate credential stuffing?,auth_credential_stuffing_c0008,0
+Q007,investigation,What evidence is required to investigate credential stuffing?,auth_credential_stuffing_c0001,1
+Q007,investigation,What evidence is required to investigate credential stuffing?,auth_brute_force_c0000,0
+Q007,investigation,What evidence is required to investigate credential stuffing?,auth_credential_stuffing_c0002,1
+Q007,investigation,What evidence is required to investigate credential stuffing?,auth_credential_stuffing_c0005,1
+Q007,investigation,What evidence is required to investigate credential stuffing?,auth_authentication_incident_response_c0006,0
+Q007,investigation,What evidence is required to investigate credential stuffing?,auth_credential_stuffing_c0003,1
+Q007,investigation,What evidence is required to investigate credential stuffing?,auth_credential_stuffing_c0000,0
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,auth_valid_account_abuse_c0001,1
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,auth_brute_force_c0003,1
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,auth_authentication_incident_response_c0001,1
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,auth_valid_account_abuse_c0006,0
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,mitre_t1078_c0001,0
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,auth_valid_account_abuse_c0003,1
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,mitre_t1078_c0006,0
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,owasp_authentication_c0059,0
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,mitre_t1078_c0018,1
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,auth_valid_account_abuse_c0000,1
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,mitre_t1078_c0017,0
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,auth_valid_account_abuse_c0004,1
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,cisa_phishing_resistant_mfa_p0002_c0000,1
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,cisa_phishing_resistant_mfa_p0001_c0001,0
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,cisa_phishing_resistant_mfa_p0002_c0002,0
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,cisa_phishing_resistant_mfa_p0004_c0000,0
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,cisa_phishing_resistant_mfa_p0004_c0001,1
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,owasp_multifactor_authentication_c0074,0
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,cisa_phishing_resistant_mfa_p0001_c0000,0
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,cisa_phishing_resistant_mfa_p0001_c0002,0
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_003_c0007,1
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_c0014,0
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_003_c0006,0
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_003_c0001,0
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_c0005,0
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_c0000,0
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_c0004,0
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_001_c0003,0
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_c0002,0
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_001_c0000,0
+Q010,recommendations,How can organizations prevent brute force attacks?,mitre_t1110_c0003,0
+Q011,recommendations,What are the recommended password security requirements?,nist_sp_800_63b_4_p0101_c0000,1
+Q011,recommendations,What are the recommended password security requirements?,nist_sp_800_63b_4_p0098_c0002,1
+Q011,recommendations,What are the recommended password security requirements?,owasp_multifactor_authentication_c0004,0
+Q011,recommendations,What are the recommended password security requirements?,owasp_authentication_c0007,1
+Q011,recommendations,What are the recommended password security requirements?,owasp_authentication_c0005,1
+Q011,recommendations,What are the recommended password security requirements?,owasp_authentication_c0053,0
+Q011,recommendations,What are the recommended password security requirements?,nist_sp_800_63b_4_p0078_c0002,0
+Q011,recommendations,What are the recommended password security requirements?,owasp_authentication_c0009,0
+Q011,recommendations,What are the recommended password security requirements?,nist_sp_800_63b_4_p0083_c0001,1
+Q011,recommendations,What are the recommended password security requirements?,nist_sp_800_63b_4_p0022_c0001,0
+Q012,recommendations,How should authentication rate limiting be implemented?,nist_sp_800_63b_4_p0035_c0003,1
+Q012,recommendations,How should authentication rate limiting be implemented?,owasp_authentication_c0035,1
+Q012,recommendations,How should authentication rate limiting be implemented?,nist_sp_800_63b_4_p0008_c0000,0
+Q012,recommendations,How should authentication rate limiting be implemented?,nist_sp_800_63b_4_p0041_c0002,1
+Q012,recommendations,How should authentication rate limiting be implemented?,nist_sp_800_63b_4_p0101_c0000,0
+Q012,recommendations,How should authentication rate limiting be implemented?,nist_sp_800_63b_4_p0098_c0002,1
+Q012,recommendations,How should authentication rate limiting be implemented?,nist_sp_800_63b_4_p0041_c0001,1
+Q012,recommendations,How should authentication rate limiting be implemented?,auth_authentication_incident_response_c0007,0
+Q012,recommendations,How should authentication rate limiting be implemented?,auth_authentication_best_practices_c0007,0
+Q013,incident_response,What should an analyst do after detecting a compromised account?,auth_valid_account_abuse_c0004,0
+Q013,incident_response,What should an analyst do after detecting a compromised account?,auth_authentication_incident_response_c0006,1
+Q013,incident_response,What should an analyst do after detecting a compromised account?,auth_valid_account_abuse_c0006,1
+Q013,incident_response,What should an analyst do after detecting a compromised account?,auth_valid_account_abuse_c0003,1
+Q013,incident_response,What should an analyst do after detecting a compromised account?,mitre_t1110_c0006,0
+Q013,incident_response,What should an analyst do after detecting a compromised account?,auth_brute_force_c0006,1
+Q013,incident_response,What should an analyst do after detecting a compromised account?,auth_brute_force_c0003,0
+Q013,incident_response,What should an analyst do after detecting a compromised account?,nist_sp_800_61r3_p0018_c0002,0
+Q013,incident_response,What should an analyst do after detecting a compromised account?,mitre_t1110_004_c0004,0
+Q014,incident_response,How should a suspected authentication incident be contained?,auth_password_spraying_c0003,0
+Q014,incident_response,How should a suspected authentication incident be contained?,auth_authentication_incident_response_c0001,0
+Q014,incident_response,How should a suspected authentication incident be contained?,auth_authentication_incident_response_c0004,0
+Q014,incident_response,How should a suspected authentication incident be contained?,auth_brute_force_c0006,1
+Q014,incident_response,How should a suspected authentication incident be contained?,nist_sp_800_63b_4_p0062_c0000,1
+Q014,incident_response,How should a suspected authentication incident be contained?,auth_authentication_incident_response_c0000,0
+Q014,incident_response,How should a suspected authentication incident be contained?,owasp_multifactor_authentication_c0004,0
+Q014,incident_response,How should a suspected authentication incident be contained?,auth_authentication_incident_response_c0003,1
+Q015,incident_response,What evidence should be preserved during incident response?,nist_sp_800_61r3_p0037_c0001,1
+Q015,incident_response,What evidence should be preserved during incident response?,auth_authentication_incident_response_c0002,1
+Q015,incident_response,What evidence should be preserved during incident response?,auth_authentication_incident_response_c0006,0
+Q015,incident_response,What evidence should be preserved during incident response?,nist_sp_800_61r3_p0036_c0001,0
+Q015,incident_response,What evidence should be preserved during incident response?,auth_authentication_incident_response_c0003,1
+Q015,incident_response,What evidence should be preserved during incident response?,nist_sp_800_61r3_p0037_c0000,1
+Q015,incident_response,What evidence should be preserved during incident response?,auth_authentication_incident_response_c0005,0
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0036_c0000,1
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0015_c0002,0
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0012_c0001,0
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0038_c0001,0
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0039_c0001,0
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0015_c0001,0
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0034_c0002,1
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0017_c0000,0
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0015_c0003,0
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0008_c0000,0
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_61r3_p0047_c0001,0
+Q016,incident_response,When should a security incident be escalated?,nist_sp_800_63b_4_p0066_c0000,0
+Q017,paraphrases,Someone keeps trying different passwords on my account.,owasp_multifactor_authentication_c0036,0
+Q017,paraphrases,Someone keeps trying different passwords on my account.,owasp_credential_stuffing_prevention_c0002,0
+Q017,paraphrases,Someone keeps trying different passwords on my account.,mitre_t1110_003_c0000,0
+Q017,paraphrases,Someone keeps trying different passwords on my account.,auth_password_guessing_c0001,1
+Q017,paraphrases,Someone keeps trying different passwords on my account.,mitre_t1110_003_c0008,0
+Q017,paraphrases,Someone keeps trying different passwords on my account.,owasp_authentication_c0033,1
+Q017,paraphrases,Someone keeps trying different passwords on my account.,owasp_multifactor_authentication_c0001,1
+Q017,paraphrases,Someone keeps trying different passwords on my account.,mitre_t1110_001_c0000,1
+Q017,paraphrases,Someone keeps trying different passwords on my account.,auth_valid_account_abuse_c0000,0
+Q017,paraphrases,Someone keeps trying different passwords on my account.,owasp_credential_stuffing_prevention_c0020,0
+Q017,paraphrases,Someone keeps trying different passwords on my account.,nist_sp_800_63b_4_p0062_c0002,0
+Q017,paraphrases,Someone keeps trying different passwords on my account.,auth_password_guessing_c0000,1
+Q018,paraphrases,Many employees received unexpected login approval requests.,owasp_multifactor_authentication_c0077,1
+Q018,paraphrases,Many employees received unexpected login approval requests.,auth_authentication_incident_response_c0003,0
+Q018,paraphrases,Many employees received unexpected login approval requests.,auth_password_spraying_c0001,0
+Q018,paraphrases,Many employees received unexpected login approval requests.,mitre_t1110_001_c0007,0
+Q018,paraphrases,Many employees received unexpected login approval requests.,owasp_logging_c0014,0
+Q018,paraphrases,Many employees received unexpected login approval requests.,mitre_t1110_003_c0008,0
+Q018,paraphrases,Many employees received unexpected login approval requests.,auth_valid_account_abuse_c0006,0
+Q018,paraphrases,Many employees received unexpected login approval requests.,nist_sp_800_63b_4_p0031_c0000,1
+Q018,paraphrases,Many employees received unexpected login approval requests.,auth_password_spraying_c0004,0
+Q018,paraphrases,Many employees received unexpected login approval requests.,auth_credential_stuffing_c0001,0
+Q018,paraphrases,Many employees received unexpected login approval requests.,owasp_authentication_c0035,0
+Q018,paraphrases,Many employees received unexpected login approval requests.,owasp_logging_c0012,0
+Q019,paraphrases,A user logged in from two distant countries within minutes.,owasp_multifactor_authentication_c0057,0
+Q019,paraphrases,A user logged in from two distant countries within minutes.,owasp_authentication_c0057,0
+Q019,paraphrases,A user logged in from two distant countries within minutes.,nist_sp_800_63b_4_p0068_c0000,0
+Q019,paraphrases,A user logged in from two distant countries within minutes.,owasp_authentication_c0002,0
+Q019,paraphrases,A user logged in from two distant countries within minutes.,nist_sp_800_63b_4_p0082_c0001,0
+Q019,paraphrases,A user logged in from two distant countries within minutes.,owasp_credential_stuffing_prevention_c0002,1
+Q019,paraphrases,A user logged in from two distant countries within minutes.,nist_sp_800_63b_4_p0033_c0000,0
+Q019,paraphrases,A user logged in from two distant countries within minutes.,nist_sp_800_63b_4_p0085_c0000,0
+Q019,paraphrases,A user logged in from two distant countries within minutes.,owasp_multifactor_authentication_c0058,1
+Q019,paraphrases,A user logged in from two distant countries within minutes.,nist_sp_800_61r3_p0040_c0000,0
+Q019,paraphrases,A user logged in from two distant countries within minutes.,owasp_multifactor_authentication_c0059,0
+Q019,paraphrases,A user logged in from two distant countries within minutes.,owasp_multifactor_authentication_c0056,1
+Q020,paraphrases,Someone is trying the same password on many different accounts.,owasp_credential_stuffing_prevention_c0000,1
+Q020,paraphrases,Someone is trying the same password on many different accounts.,auth_password_guessing_c0001,0
+Q020,paraphrases,Someone is trying the same password on many different accounts.,mitre_t1110_003_c0009,1
+Q020,paraphrases,Someone is trying the same password on many different accounts.,auth_password_guessing_c0000,0
+Q020,paraphrases,Someone is trying the same password on many different accounts.,mitre_t1110_003_c0008,1
+Q020,paraphrases,Someone is trying the same password on many different accounts.,owasp_multifactor_authentication_c0036,0
+Q020,paraphrases,Someone is trying the same password on many different accounts.,owasp_authentication_c0033,1
+Q020,paraphrases,Someone is trying the same password on many different accounts.,auth_credential_stuffing_c0000,0
+Q020,paraphrases,Someone is trying the same password on many different accounts.,mitre_t1110_003_c0000,1
+Q020,paraphrases,Someone is trying the same password on many different accounts.,mitre_t1110_001_c0007,0

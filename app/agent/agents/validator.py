@@ -37,6 +37,12 @@ VALIDATION RULES:
 18. Do not rewrite the report. Return specific validation issues and suggested corrections.
 19. Do not execute remediation actions or assign final incident priority.
 20. If the report accurately acknowledges  insufficient evidence, do not reject it merely because evidence is incomplete.
+21. Evaluate each cited evidence record individually.
+22. For retrieved knowledge, inspect the actual chunk content before accepting its citation.
+23. A matching document title, MITRE identifier or topic alone does not establish citation relevance.
+24. Retrieved knowledge may support recommendations and explain observed behavior, but cannot independently establish incident-specific facts.
+25. Flag citations that do not support their associated claim, even when another citation supports that claim.
+26. Verify that incident-specific recommendations are consistent with observed evidence and limitations.
 
 ISSUE TYPES:
 - schema_error

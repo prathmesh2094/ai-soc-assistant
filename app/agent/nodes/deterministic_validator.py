@@ -44,10 +44,13 @@ def validate_incident_identity(report: MultiAgentReportSchema,state: SOCState,) 
 
     return issues
 
-def validate_evidence_references(evidence_ids: list[str], evidence_registry: dict, field_path: str,require_successful_evidence: bool = False,) -> list[ValidationIssue]:
+def validate_evidence_references( evidence_ids: list[str], evidence_registry: dict, field_path: str, require_successful_evidence: bool = False, require_incident_support: bool = False,) -> list[ValidationIssue]:
 
     issues = []
     successful_evidence_found = False
+    # Track successful evidence other than
+    # retrieved background knowledge.
+    non_knowledge_evidence_found = False
 
     for evidence_id in evidence_ids:
 
@@ -104,36 +107,68 @@ def validate_evidence_references(evidence_ids: list[str], evidence_registry: dic
 
             continue
 
-        # 3. Track successful evidence
+        # 3. Track successfully collected evidence
         if evidence.status == "success":
 
             successful_evidence_found = True
 
-    # 4. Verify supporting evidence availability
-    if (
-        require_successful_evidence
-        and not successful_evidence_found
-    ):
+            # Retrieved guidance alone cannot
+            # establish incident-specific facts.
+            if evidence.evidence_type != "retrieved_knowledge":
 
-        issues.append(
-            create_validation_issue(
-                issue_type="unsupported_claim",
-                field_path=field_path,
-                description=(
-                    "No successfully retrieved evidence "
-                    "supports this inference or recommendation."
-                ),
-                suggested_correction=(
-                    "Use successfully retrieved evidence "
-                    "or acknowledge the uncertainty."
-                ),
-                evidence_ids=evidence_ids,
+                non_knowledge_evidence_found = True
+
+        # 4. Verify supporting evidence availability
+        if (
+            require_successful_evidence
+            and not successful_evidence_found
+        ):
+
+            issues.append(
+                create_validation_issue(
+                    issue_type="unsupported_claim",
+                    field_path=field_path,
+                    description=(
+                        "No successfully retrieved evidence "
+                        "supports this inference or recommendation."
+                    ),
+                    suggested_correction=(
+                        "Use successfully retrieved evidence "
+                        "or acknowledge the uncertainty."
+                    ),
+                    evidence_ids=evidence_ids,
+                )
             )
-        )
+
+        # 5. Reject incident claims supported
+        # exclusively by retrieved knowledge
+        if (
+            require_incident_support
+            and successful_evidence_found
+            and not non_knowledge_evidence_found
+        ):
+
+            issues.append(
+                create_validation_issue(
+                    issue_type="unsupported_claim",
+                    field_path=field_path,
+                    description=(
+                        "Retrieved security knowledge alone "
+                        "cannot establish incident-specific facts."
+                    ),
+                    suggested_correction=(
+                        "Reference successful incident evidence "
+                        "or classify the finding as unknown "
+                        "when appropriate."
+                    ),
+                    evidence_ids=evidence_ids,
+                )
+            )
 
     return issues
 
-def validate_report_findings(report: MultiAgentReportSchema,evidence_registry: dict,) -> list[ValidationIssue]:
+def validate_report_findings( report: MultiAgentReportSchema, evidence_registry: dict,) -> list[ValidationIssue]:
+    """Validate evidence supporting report findings."""
 
     issues = []
 
@@ -143,14 +178,20 @@ def validate_report_findings(report: MultiAgentReportSchema,evidence_registry: d
             f"findings[{index}].evidence_ids"
         )
 
+        # Observations and inferences require
+        # successful supporting evidence.
+        requires_support = finding.finding_type in (
+            "observation",
+            "inference",
+        )
+
         issues.extend(
             validate_evidence_references(
                 evidence_ids=finding.evidence_ids,
                 evidence_registry=evidence_registry,
                 field_path=field_path,
-                require_successful_evidence=(
-                    finding.finding_type == "inference"
-                ),
+                require_successful_evidence=requires_support,
+                require_incident_support=requires_support,
             )
         )
 

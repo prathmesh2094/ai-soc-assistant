@@ -35,3 +35,15 @@ explanation.txt
 # Local vector database and backup
 /app/rag/chroma_db/
 /chroma_db_backup_v1/
+
+# Pytest cache
+.pytest_cache/
+
+# Temporary evaluation scripts
+/evaluation/apply_labels.py
+
+# Local evaluation datasets and annotation backups
+/evaluation/relevance_labels.csv
+/evaluation/relevance_labels_original.csv
+/evaluation/relevance_labels_proposed.csv
+/evaluation/relevance_review.csv

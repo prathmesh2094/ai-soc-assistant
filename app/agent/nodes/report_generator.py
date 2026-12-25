@@ -32,6 +32,12 @@ REPORT GENERATION RULES:
 17. Never invent new evidence to satisfy validation feedback.
 18. If evidence is insufficient, preserve uncertainty and use an inconclusive verdict when appropriate.
 19. Do not assign final incident priority or execute remediation actions.
+19. Each retrieved knowledge evidence record represents an individual document chunk.
+20. Cite only evidence IDs whose actual content supports the associated statement.
+21. Never substitute document IDs, chunk IDs or tool call IDs for evidence IDs.
+22. Every incident observation and inference must reference successful non-knowledge evidence.
+23. Use retrieved knowledge to explain behavior and support appropriate recommendations.
+24. Do not include irrelevant evidence IDs merely to increase the number of citations.
 
 Return a structured MultiAgentReportSchema.
 """

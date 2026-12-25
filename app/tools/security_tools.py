@@ -10,6 +10,7 @@ from uuid import UUID
 from ipaddress import ip_address
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import func
+from app.rag.retrieval import adaptive_search
 import logging
 
 logger = logging.getLogger(__name__)
@@ -198,37 +199,72 @@ def check_ip_reputation(source_ip: str) -> dict:
         }
 
 @tool
-def get_soc_playbook(threat_type: str) -> str:
+def search_soc_playbooks(query: str) -> dict:
     """
-    Retrieves the standard operating procedure for a specific threat type.
-    """
-    playbooks = {
-        "Brute Force": "1. Block the source IP at the firewall. 2. Check for any successful logins from this IP. 3. Force a password reset for targeted accounts.",
-        "Port Scan": "1. Monitor the firewall logs. 2. Block the IP if the scan persists. 3. Verify no ports were left open.",
-        "Malware": "1. Isolate the affected endpoint immediately. 2. Run a full antivirus scan. 3. Check for lateral movement.",
-        "SQL Injection": "1. Check the WAF logs. 2. Sanitize all input fields. 3. Review the database for unauthorized access."
-    }
-    return playbooks.get(threat_type, "No specific playbook found. Escalate to Tier 2 Analyst.")
+    Retrieve relevant SOC investigation guidance,
+    authentication playbooks and authoritative
+    cybersecurity references.
 
-@tool
-def search_soc_playbooks(query: str) -> str:
+    Retrieved knowledge provides background guidance
+    and cannot independently establish an incident.
     """
-    Search the SOC knowledge base (playbooks, MITRE guidance) for relevant
-    investigation and response guidance.
-    Returns retrieved passages with explicit source labels that must be cited.
-    """
-    results = search_soc_knowledgebase(query, n_results=2)
 
+    # Reject empty search queries
+    if not isinstance(query, str) or not query.strip():
+        return {
+            "status": "error",
+            "message": "Invalid knowledge search query.",
+        }
+
+    query = query.strip()
+
+    # Select BM25 or hybrid retrieval automatically
+    results = adaptive_search(
+        query=query,
+        n_results=5,
+    )
+
+    # Handle an empty knowledge base response
     if not results:
-        return "No relevant SOC knowledge found."
+        return {
+            "status": "no_results",
+            "data": {
+                "query": query,
+                "results": [],
+            },
+            "message": "No SOC knowledge retrieved.",
+        }
 
-    formatted = []
-    for r in results:
-        formatted.append(
-            f"[SOURCE: {r['source']} | CHUNK: {r['chunk_id']}]\n{r['text']}"
-        )
+    retrieved_chunks = []
 
-    return "\n\n---\n\n".join(formatted)
+    for result in results:
+
+        # Preserve information required for
+        # source attribution and evidence validation
+        retrieved_chunks.append({
+            "chunk_id": result["chunk_id"],
+            "document_id": result["document_id"],
+            "title": result["title"],
+            "organization": result["organization"],
+            "document_type": result["document_type"],
+            "source": result["source"],
+            "page_number": result.get("page_number"),
+            "section_path": result.get("section_path", []),
+            "mitre_techniques": result.get(
+                "mitre_techniques", []
+            ),
+            "content": result["text"],
+        })
+
+    # Return structured knowledge to the agent
+    return {
+        "status": "success",
+        "data": {
+            "query": query,
+            "total_results": len(retrieved_chunks),
+            "results": retrieved_chunks,
+        },
+    }
 
 
 @tool

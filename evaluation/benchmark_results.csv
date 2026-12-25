@@ -1,0 +1,81 @@
+query_id,category,query,method,precision_at_5,recall_at_5,reciprocal_rank_at_5,latency_ms,known_relevant
+Q001,exact_identifiers,T1110.003,Semantic,0.0,0.0,0.0,18.553300003986806,3
+Q001,exact_identifiers,T1110.003,BM25,0.6,1.0,1.0,0.7030999986454844,3
+Q001,exact_identifiers,T1110.003,Hybrid,0.2,0.3333333333333333,0.5,16.195900039747357,3
+Q001,exact_identifiers,T1110.003,Adaptive,0.6,1.0,1.0,1.0612000478431582,3
+Q002,exact_identifiers,T1110.004,Semantic,0.0,0.0,0.0,14.392699988093227,4
+Q002,exact_identifiers,T1110.004,BM25,0.8,1.0,0.5,1.227599976118654,4
+Q002,exact_identifiers,T1110.004,Hybrid,0.4,0.5,0.3333333333333333,18.68759997887537,4
+Q002,exact_identifiers,T1110.004,Adaptive,0.8,1.0,0.5,0.9760999819263816,4
+Q003,exact_identifiers,T1110.001,Semantic,0.0,0.0,0.0,16.405500005930662,4
+Q003,exact_identifiers,T1110.001,BM25,0.8,1.0,0.5,0.9163999930024147,4
+Q003,exact_identifiers,T1110.001,Hybrid,0.2,0.25,0.5,18.912100000306964,4
+Q003,exact_identifiers,T1110.001,Adaptive,0.8,1.0,0.5,1.2089000083506107,4
+Q004,exact_identifiers,T1078,Semantic,0.0,,0.0,22.101699956692755,0
+Q004,exact_identifiers,T1078,BM25,0.0,,0.0,1.3123999815434217,0
+Q004,exact_identifiers,T1078,Hybrid,0.0,,0.0,21.140099968761206,0
+Q004,exact_identifiers,T1078,Adaptive,0.0,,0.0,0.8448000298812985,0
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,Semantic,1.0,0.625,1.0,17.240800021681935,8
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,BM25,0.4,0.25,1.0,3.3075999817810953,8
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,Hybrid,1.0,0.625,1.0,24.201600055675954,8
+Q005,investigation,How should an analyst investigate repeated failed SSH logins?,Adaptive,1.0,0.625,1.0,17.26950000738725,8
+Q006,investigation,How can we identify password spraying across multiple accounts?,Semantic,1.0,0.8333333333333334,1.0,16.41449995804578,6
+Q006,investigation,How can we identify password spraying across multiple accounts?,BM25,0.6,0.5,0.5,3.780100028961897,6
+Q006,investigation,How can we identify password spraying across multiple accounts?,Hybrid,1.0,0.8333333333333334,1.0,19.60309996502474,6
+Q006,investigation,How can we identify password spraying across multiple accounts?,Adaptive,1.0,0.8333333333333334,1.0,16.763600055128336,6
+Q007,investigation,What evidence is required to investigate credential stuffing?,Semantic,0.6,0.75,1.0,13.17900000140071,4
+Q007,investigation,What evidence is required to investigate credential stuffing?,BM25,0.4,0.5,1.0,3.7286000442691147,4
+Q007,investigation,What evidence is required to investigate credential stuffing?,Hybrid,0.6,0.75,1.0,22.857300005853176,4
+Q007,investigation,What evidence is required to investigate credential stuffing?,Adaptive,0.6,0.75,1.0,17.540400032885373,4
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,Semantic,1.0,0.7142857142857143,1.0,16.327999997884035,7
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,BM25,0.4,0.2857142857142857,0.3333333333333333,4.422400030307472,7
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,Hybrid,0.6,0.42857142857142855,1.0,21.451100008562207,7
+Q008,investigation,How can we identify suspicious activity involving valid accounts?,Adaptive,0.6,0.42857142857142855,1.0,17.51279999734834,7
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,Semantic,0.2,0.5,0.3333333333333333,15.21030004369095,2
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,BM25,0.2,0.5,1.0,3.023700031917542,2
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,Hybrid,0.4,1.0,1.0,20.397699961904436,2
+Q009,recommendations,What are the recommended phishing-resistant MFA methods?,Adaptive,0.4,1.0,1.0,18.021300027612597,2
+Q010,recommendations,How can organizations prevent brute force attacks?,Semantic,0.0,0.0,0.0,16.53620001161471,1
+Q010,recommendations,How can organizations prevent brute force attacks?,BM25,0.0,0.0,0.0,1.9859999883919954,1
+Q010,recommendations,How can organizations prevent brute force attacks?,Hybrid,0.2,1.0,0.2,20.82400000654161,1
+Q010,recommendations,How can organizations prevent brute force attacks?,Adaptive,0.2,1.0,0.2,18.027000012807548,1
+Q011,recommendations,What are the recommended password security requirements?,Semantic,0.8,0.8,1.0,13.745000003837049,5
+Q011,recommendations,What are the recommended password security requirements?,BM25,0.2,0.2,1.0,4.779800015967339,5
+Q011,recommendations,What are the recommended password security requirements?,Hybrid,0.4,0.4,1.0,17.777299974113703,5
+Q011,recommendations,What are the recommended password security requirements?,Adaptive,0.4,0.4,1.0,17.583400011062622,5
+Q012,recommendations,How should authentication rate limiting be implemented?,Semantic,1.0,1.0,1.0,11.280399980023503,5
+Q012,recommendations,How should authentication rate limiting be implemented?,BM25,0.2,0.2,0.25,3.0423999996855855,5
+Q012,recommendations,How should authentication rate limiting be implemented?,Hybrid,0.6,0.6,1.0,18.041000002995133,5
+Q012,recommendations,How should authentication rate limiting be implemented?,Adaptive,0.6,0.6,1.0,16.639399982523173,5
+Q013,incident_response,What should an analyst do after detecting a compromised account?,Semantic,0.6,0.75,1.0,13.177999993786216,4
+Q013,incident_response,What should an analyst do after detecting a compromised account?,BM25,0.4,0.5,1.0,3.4022999461740255,4
+Q013,incident_response,What should an analyst do after detecting a compromised account?,Hybrid,0.6,0.75,1.0,20.713300036732107,4
+Q013,incident_response,What should an analyst do after detecting a compromised account?,Adaptive,0.6,0.75,1.0,16.66339999064803,4
+Q014,incident_response,How should a suspected authentication incident be contained?,Semantic,0.4,0.6666666666666666,0.5,12.092399992980063,3
+Q014,incident_response,How should a suspected authentication incident be contained?,BM25,0.4,0.6666666666666666,0.5,3.3356999629177153,3
+Q014,incident_response,How should a suspected authentication incident be contained?,Hybrid,0.4,0.6666666666666666,0.5,17.99559994833544,3
+Q014,incident_response,How should a suspected authentication incident be contained?,Adaptive,0.4,0.6666666666666666,0.5,15.975899994373322,3
+Q015,incident_response,What evidence should be preserved during incident response?,Semantic,0.6,0.75,1.0,14.010699989739805,4
+Q015,incident_response,What evidence should be preserved during incident response?,BM25,0.6,0.75,0.5,3.727499977685511,4
+Q015,incident_response,What evidence should be preserved during incident response?,Hybrid,0.6,0.75,1.0,21.023400011472404,4
+Q015,incident_response,What evidence should be preserved during incident response?,Adaptive,0.6,0.75,1.0,16.856500005815178,4
+Q016,incident_response,When should a security incident be escalated?,Semantic,0.2,0.5,0.25,12.808300030883402,2
+Q016,incident_response,When should a security incident be escalated?,BM25,0.4,1.0,1.0,3.0878999968990684,2
+Q016,incident_response,When should a security incident be escalated?,Hybrid,0.2,0.5,1.0,19.409300002735108,2
+Q016,incident_response,When should a security incident be escalated?,Adaptive,0.2,0.5,1.0,19.406599982175976,2
+Q017,paraphrases,Someone keeps trying different passwords on my account.,Semantic,0.4,0.4,0.5,14.55979997990653,5
+Q017,paraphrases,Someone keeps trying different passwords on my account.,BM25,0.4,0.4,0.25,2.49360001180321,5
+Q017,paraphrases,Someone keeps trying different passwords on my account.,Hybrid,0.4,0.4,0.3333333333333333,20.052500010933727,5
+Q017,paraphrases,Someone keeps trying different passwords on my account.,Adaptive,0.4,0.4,0.3333333333333333,21.033200027886778,5
+Q018,paraphrases,Many employees received unexpected login approval requests.,Semantic,0.0,0.0,0.0,15.680899959988892,2
+Q018,paraphrases,Many employees received unexpected login approval requests.,BM25,0.4,1.0,0.5,3.584399993997067,2
+Q018,paraphrases,Many employees received unexpected login approval requests.,Hybrid,0.0,0.0,0.0,20.00160003080964,2
+Q018,paraphrases,Many employees received unexpected login approval requests.,Adaptive,0.0,0.0,0.0,16.512799949850887,2
+Q019,paraphrases,A user logged in from two distant countries within minutes.,Semantic,0.4,0.6666666666666666,1.0,15.413500019349158,3
+Q019,paraphrases,A user logged in from two distant countries within minutes.,BM25,0.0,0.0,0.0,4.96039999416098,3
+Q019,paraphrases,A user logged in from two distant countries within minutes.,Hybrid,0.4,0.6666666666666666,1.0,51.22329998994246,3
+Q019,paraphrases,A user logged in from two distant countries within minutes.,Adaptive,0.4,0.6666666666666666,1.0,21.328700007870793,3
+Q020,paraphrases,Someone is trying the same password on many different accounts.,Semantic,0.4,0.4,0.3333333333333333,14.754000003449619,5
+Q020,paraphrases,Someone is trying the same password on many different accounts.,BM25,0.8,0.8,1.0,3.2669000211171806,5
+Q020,paraphrases,Someone is trying the same password on many different accounts.,Hybrid,0.6,0.6,1.0,17.867300019133836,5
+Q020,paraphrases,Someone is trying the same password on many different accounts.,Adaptive,0.6,0.6,1.0,17.185900011099875,5
