@@ -1,0 +1,23 @@
+{
+  "features": [
+    "total_attempts",
+    "failed_attempts",
+    "failure_ratio",
+    "unique_users",
+    "unique_destinations",
+    "attempt_duration",
+    "avg_time_between_attempts",
+    "max_consecutive_failures",
+    "success_after_failure"
+  ],
+  "window_minutes": 5,
+  "group_by": "source",
+  "timezone": "UTC",
+  "training_data": "synthetic_v2",
+  "xgboost_version": "3.4.1",
+  "binary_threshold": 0.19521594047546387,
+  "evaluation_routing": {
+    "medium_threshold": 0.05,
+    "high_threshold": 0.6
+  }
+}

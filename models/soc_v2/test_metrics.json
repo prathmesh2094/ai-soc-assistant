@@ -1,0 +1,63 @@
+{
+  "rows": 3634,
+  "positive_windows": 187,
+  "average_precision": 0.517131301719542,
+  "classification": {
+    "0": {
+      "precision": 0.9786413527143281,
+      "recall": 0.9570641137220771,
+      "f1-score": 0.9677324728659431,
+      "support": 3447.0
+    },
+    "1": {
+      "precision": 0.4372623574144487,
+      "recall": 0.6149732620320856,
+      "f1-score": 0.5111111111111111,
+      "support": 187.0
+    },
+    "accuracy": 0.9394606494221244,
+    "macro avg": {
+      "precision": 0.7079518550643884,
+      "recall": 0.7860186878770814,
+      "f1-score": 0.7394217919885271,
+      "support": 3634.0
+    },
+    "weighted avg": {
+      "precision": 0.9507828298411641,
+      "recall": 0.9394606494221244,
+      "f1-score": 0.9442354462704137,
+      "support": 3634.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      3299,
+      148
+    ],
+    [
+      72,
+      115
+    ]
+  ],
+  "routing": {
+    "low": {
+      "0": 2896,
+      "1": 18,
+      "total": 2914
+    },
+    "medium": {
+      "0": 538,
+      "1": 139,
+      "total": 677
+    },
+    "high": {
+      "0": 13,
+      "1": 30,
+      "total": 43
+    }
+  },
+  "monitoring_or_higher_coverage": 0.9037433155080213,
+  "high_risk_precision": 0.6976744186046512,
+  "high_risk_recall": 0.16042780748663102,
+  "investigation_candidate_rate": 0.011832691249312053
+}

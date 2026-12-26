@@ -47,3 +47,6 @@ explanation.txt
 /evaluation/relevance_labels_original.csv
 /evaluation/relevance_labels_proposed.csv
 /evaluation/relevance_review.csv
+# Local ML datasets
+/data/raw/
+/data/processed/
