@@ -42,13 +42,7 @@ class MultiAgentReportSchema(BaseModel):
             "contradicted"
         ):
 
-            if not any(
-                finding.finding_type in (
-                    "observation",
-                    "inference"
-                )
-                for finding in self.findings
-            ):
+            if not self.findings:
                 raise ValueError(
                     "Verdict requires evidence-backed findings"
                 )

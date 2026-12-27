@@ -2,7 +2,7 @@ from app.agent.state import SOCState
 from app.schemas.findings import InvestigationFindings
 from app.schemas.priority import PriorityResult,FinalPriorityResult
 
-MAX_REPORT_RETRIES = 2
+MAX_REPORT_RETRIES = 1
 
 def route_after_investigation(state: SOCState) -> str:
 

@@ -21,6 +21,14 @@ def create_evidence_record(result: dict,evidence_type: str,source: str,) -> Evid
                 "events was retrieved."
             )
 
+        # Count incident records, not individual attempts within an event.
+        count = result.get("total_events")
+        if type(count) is int and count == 1:
+            limitations.append(
+                "Only one incident event is recorded. This event alone cannot "
+                "establish recurrence across separate events or a login trend."
+            )
+
         if result.get("total_events") == 0:
             status = "no_results"
             limitations.append(

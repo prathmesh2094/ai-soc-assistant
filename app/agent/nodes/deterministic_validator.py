@@ -118,52 +118,52 @@ def validate_evidence_references( evidence_ids: list[str], evidence_registry: di
 
                 non_knowledge_evidence_found = True
 
-        # 4. Verify supporting evidence availability
-        if (
-            require_successful_evidence
-            and not successful_evidence_found
-        ):
+    # Check the full citation set so order cannot change the outcome.
+    # 4. Verify supporting evidence availability
+    if (
+        require_successful_evidence
+        and not successful_evidence_found
+    ):
 
-            issues.append(
-                create_validation_issue(
-                    issue_type="unsupported_claim",
-                    field_path=field_path,
-                    description=(
-                        "No successfully retrieved evidence "
-                        "supports this inference or recommendation."
-                    ),
-                    suggested_correction=(
-                        "Use successfully retrieved evidence "
-                        "or acknowledge the uncertainty."
-                    ),
-                    evidence_ids=evidence_ids,
-                )
+        issues.append(
+            create_validation_issue(
+                issue_type="unsupported_claim",
+                field_path=field_path,
+                description=(
+                    "No successfully retrieved evidence "
+                    "supports this inference or recommendation."
+                ),
+                suggested_correction=(
+                    "Use successfully retrieved evidence "
+                    "or acknowledge the uncertainty."
+                ),
+                evidence_ids=evidence_ids,
             )
+        )
 
-        # 5. Reject incident claims supported
-        # exclusively by retrieved knowledge
-        if (
-            require_incident_support
-            and successful_evidence_found
-            and not non_knowledge_evidence_found
-        ):
+    # 5. Reject incident claims supported
+    # exclusively by retrieved knowledge
+    if (
+        require_incident_support
+        and successful_evidence_found
+        and not non_knowledge_evidence_found
+    ):
 
-            issues.append(
-                create_validation_issue(
-                    issue_type="unsupported_claim",
-                    field_path=field_path,
-                    description=(
-                        "Retrieved security knowledge alone "
-                        "cannot establish incident-specific facts."
-                    ),
-                    suggested_correction=(
-                        "Reference successful incident evidence "
-                        "or classify the finding as unknown "
-                        "when appropriate."
-                    ),
-                    evidence_ids=evidence_ids,
-                )
+        issues.append(
+            create_validation_issue(
+                issue_type="unsupported_claim",
+                field_path=field_path,
+                description=(
+                    "Retrieved security knowledge alone "
+                    "cannot establish incident-specific facts."
+                ),
+                suggested_correction=(
+                    "Reference successful incident evidence "
+                    "or omit the claim and describe the gap in limitations."
+                ),
+                evidence_ids=evidence_ids,
             )
+        )
 
     return issues
 
@@ -180,18 +180,13 @@ def validate_report_findings( report: MultiAgentReportSchema, evidence_registry:
 
         # Observations and inferences require
         # successful supporting evidence.
-        requires_support = finding.finding_type in (
-            "observation",
-            "inference",
-        )
-
         issues.extend(
             validate_evidence_references(
                 evidence_ids=finding.evidence_ids,
                 evidence_registry=evidence_registry,
                 field_path=field_path,
-                require_successful_evidence=requires_support,
-                require_incident_support=requires_support,
+                require_successful_evidence=True,
+                require_incident_support=True,
             )
         )
 
@@ -303,6 +298,31 @@ def validate_report_deterministically( state: SOCState,) -> dict:
             )
 
         # 3. Validate incident identity
+        # A retry must not hide the same rejected assertion behind a new label.
+        history = state.get("validation_history") or []
+        if history and state.get("report_retry_count", 0):
+            previous = history[-1]
+            old = previous.get("rejected_report", {}).get("findings", [])
+            for issue in previous.get("validation_result", {}).get("issues", []):
+                if issue.get("issue_type") != "unsupported_claim":
+                    continue
+                for i, item in enumerate(old):
+                    field = f"findings[{i}]"
+                    path = issue.get("field_path", "")
+                    if path != field and not path.startswith(field + "."):
+                        continue
+                    groups = [("limitations", report.limitations)]
+                    groups.extend((f"findings[{j}].limitations", f.limitations)
+                                  for j, f in enumerate(report.findings))
+                    for location, entries in groups:
+                        for k, entry in enumerate(entries):
+                            if entry.strip().casefold() == item["claim"].strip().casefold():
+                                issues.append(create_validation_issue(
+                                    "unsupported_claim", f"{location}[{k}]",
+                                    "Rejected assertion retained in limitations.",
+                                    "Describe the missing evidence instead.",
+                                ))
+
         issues.extend(
             validate_incident_identity(report, state)
         )

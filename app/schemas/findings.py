@@ -1,12 +1,11 @@
 from typing import Literal
-from pydantic import BaseModel,Field,ConfigDict,model_validator
+from pydantic import BaseModel, Field, ConfigDict, ValidationInfo, model_validator
 
 
 
 FindingType = Literal[
     "observation",
     "inference",
-    "unknown"
 ]
 
 
@@ -25,9 +24,7 @@ class EvidenceBackedFinding(BaseModel):
 
     finding_type: FindingType
 
-    evidence_ids: list[str] = Field(
-        default_factory=list
-    )
+    evidence_ids: list[str] = Field(min_length=1)
 
     confidence: FindingConfidence
 
@@ -35,32 +32,6 @@ class EvidenceBackedFinding(BaseModel):
         default_factory=list
     )
 
-    @model_validator(mode="after")
-    def validate_finding(self):
-
-        if self.finding_type in (
-            "observation",
-            "inference"
-        ):
-
-            if not self.evidence_ids:
-                raise ValueError(
-                    "Findings must reference evidence"
-                )
-
-        if self.finding_type == "unknown":
-
-            if self.confidence != "low":
-                raise ValueError(
-                    "Unknown findings require low confidence"
-                )
-
-            if not any(item.strip() for item in self.limitations):
-                raise ValueError(
-                    "Unknown findings require a limitation"
-                )
-
-        return self
 
 InvestigationVerdict = Literal[
     "supported",
@@ -92,20 +63,23 @@ class InvestigationFindings(BaseModel):
     intelligence_reason: str | None = None
 
     @model_validator(mode="after")
-    def validate_investigation(self):
+    def validate_investigation(self, info: ValidationInfo):
+        # Nested findings have already passed their own type and citation checks.
+        inherited = (info.context or {}).get("state_limitations", [])
+        if not isinstance(inherited, list) or not all(isinstance(x, str) for x in inherited):
+            raise ValueError("Invalid investigation state limitations")
+        combined = [*self.limitations, *inherited]
+        for finding in self.findings:
+            combined.extend(finding.limitations)
+        self.limitations = list(dict.fromkeys(x.strip() for x in combined if x.strip()))
+
 
         if self.verdict in (
             "supported",
             "contradicted"
         ):
 
-            if not any(
-                finding.finding_type in (
-                    "observation",
-                    "inference"
-                )
-                for finding in self.findings
-            ):
+            if not self.findings:
                 raise ValueError(
                     "Verdict requires evidence-backed findings"
                 )

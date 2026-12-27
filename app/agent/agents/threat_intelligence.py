@@ -1,13 +1,14 @@
+from app.agent.references import PromptReferences, REFERENCE_RULES, applicable_actions
 import json
 import logging
 from langchain_core.messages import SystemMessage,HumanMessage,AIMessage,ToolMessage
 from app.agent.state import SOCState
-from app.agent.llm import get_llm
+from app.agent.llm import get_llm, invoke_llm
 from app.schemas.evidence import EvidenceRecord
 from app.schemas.findings import ThreatIntelligenceFindings
 from ipaddress import ip_address
 from app.tools.security_tools import  check_ip_reputation, search_soc_playbooks
-
+from app.agent.context import compact_tool_messages, completed_batch, GROUNDING, prompt_evidence
 
 
 logger = logging.getLogger(__name__)
@@ -85,17 +86,17 @@ When sufficient intelligence has been collected, provide a concise analysis with
 """
 
 INTELLIGENCE_FINDINGS_PROMPT = """
-You are responsible for converting threat intelligence analysis into structured findings.
-Use the supplied investigation findings, evidence registry and intelligence analysis.
+You are responsible for analyzing registered intelligence and producing structured findings.
+Use the supplied investigation findings, evidence registry and optional intelligence analysis. If null, analyze the registry directly.
 
 RULES:
 1. Use only evidence available in the registry.
 2. Never invent evidence IDs, reputation scores, retrieved documents or incident details.
-3. Distinguish observations, inferences and unknown information.
+3. Use only observation or inference as finding_type.
 4. External IP reputation does not independently confirm malicious or benign activity.
 5. Retrieved security knowledge provides guidance, not proof that an attack occurred.
 6. Every observation and inference must reference relevant evidence IDs.
-7. Unknown findings must have low confidence and explanatory limitations.
+7. Describe missing evidence in top-level limitations.
 8. Every recommended action must include  a rationale and supporting evidence IDs.
 9. Do not use failed retrieval records as positive evidence of malicious activity.
 10. Preserve important uncertainties and acknowledge unavailable intelligence.
@@ -114,19 +115,65 @@ Do not assign final incident priority.
 Do not generate the final incident report.
 Do not execute remediation actions.
 
+OUTPUT CONSTRAINTS:
+
+- Focus on new intelligence and retrieved guidance.
+- Avoid repeating investigation findings already supplied.
+- Include at most 3 new intelligence findings.
+- Include at most 3 recommended actions.
+- Keep the summary within 3 sentences.
+- Keep each recommendation rationale concise.
+- Preserve important uncertainty and limitations.
+- If no new intelligence findings exist, return an empty findings list.
+- Reference only relevant registered evidence IDs.
+
+STRUCTURED OUTPUT REQUIREMENTS:
+
+- Return exactly one JSON object.
+- Never wrap the complete response in an array.
+- Include all five top-level fields:summary, findings, intelligence_status, recommended_actions and limitations.
+- Keep limitations inside the main JSON object.
+- Use empty arrays for unavailable optional lists.
+- Partial intelligence requires at least one limitation.
+- Never fabricate evidence to populate a required field.
+
 Return structured ThreatIntelligenceFindings.
 """
 def get_intelligence_llm():
 
-    llm = get_llm()
+    llm = get_llm(max_retries=0)
 
     return llm.bind_tools(INTELLIGENCE_TOOLS)
 
 def get_intelligence_structured_llm():
+    """
+    Configure strict structured intelligence generation.
+    Preserve Pydantic validation for business rules.
+    """
 
-    llm = get_llm()
+    llm = get_llm(max_retries=0, reasoning_effort="low", max_tokens=1400, )
 
-    return llm.with_structured_output(ThreatIntelligenceFindings )
+    # Generate JSON Schema from our existing model
+    schema = ThreatIntelligenceFindings.model_json_schema()
+
+    # Prepare the root object and nested Pydantic models
+    # for Groq strict structured output.
+    objects = [schema, *schema.get("$defs", {}).values(), ]
+
+    for obj in objects:
+
+        if obj.get("type") == "object":
+
+            # Require every defined field
+            obj["required"] = list(
+                obj.get("properties", {}).keys()
+            )
+
+            # Prevent unexpected fields
+            obj["additionalProperties"] = False
+
+    # Request native strict JSON Schema generation
+    return llm.with_structured_output( schema, method="json_schema", strict=True, )
 
 def build_intelligence_context(state: SOCState) -> str:
 
@@ -148,7 +195,8 @@ def build_intelligence_context(state: SOCState) -> str:
 
     return json.dumps(
         context,
-        indent=2,
+        separators=(",", ":"),
+        ensure_ascii=False,
         default=str,
     )
 
@@ -170,10 +218,11 @@ def build_intelligence_messages(state: SOCState):
         )
     )
 
-    previous_messages = state.get(
-        "intelligence_messages", []
+    # Avoid repeating retrieved RAG chunks and intelligence evidence in conversation history.
+    previous_messages = compact_tool_messages(
+        messages=state.get("intelligence_messages", []),
+        evidence_registry=state.get("evidence_registry", {}),
     )
-
     return [
         system_message,
         human_message,
@@ -684,6 +733,38 @@ def investigate_threat_intelligence(state: SOCState) -> dict:
             "intelligence_rounds", 0
         )
 
+        # The findings node can reason directly over a verified tool batch.
+        if rounds > 0 and completed_batch(
+            state.get("intelligence_messages", []),
+            state.get("evidence_registry", {}),
+            "search_soc_playbooks",
+        ):
+            return {"intelligence_status": "intelligence_analysis_complete"}
+
+        # Local/documentation addresses need no external reputation request.
+        # Keep the existing planner for public addresses and unfamiliar threats.
+        if rounds == 0 and not state.get("intelligence_messages"):
+            source = (state.get("incident_context") or {}).get("source_ip")
+            threat = state["investigation_findings"].get("suspected_threat")
+            query = {
+                "password_spraying": "password spraying investigation",
+                "password_guessing": "password guessing investigation",
+                "credential_stuffing": "credential stuffing investigation",
+                "brute_force": "brute force investigation",
+                "valid_account_abuse": "valid account abuse investigation",
+                None: "authentication log analysis",
+            }.get(threat)
+            if source and query and not ip_address(source).is_global:
+                from uuid import uuid4
+                call = dict(name="search_soc_playbooks", id=uuid4().hex,
+                            args={"query": query})
+                authorize_intelligence_tool(call, state)
+                return {
+                    "intelligence_messages": [AIMessage(content="", tool_calls=[call])],
+                    "intelligence_status": "collecting_intelligence",
+                    "limitations": ["External reputation lookup skipped for a non-global IP."],
+                }
+
         messages = build_intelligence_messages(
             state
         )
@@ -693,7 +774,7 @@ def investigate_threat_intelligence(state: SOCState) -> dict:
         # 3. Select LLM based on remaining budget
         if rounds >= MAX_INTELLIGENCE_ROUNDS:
 
-            llm = get_llm()
+            llm = get_llm(max_retries=0)
 
             messages.append(
                 HumanMessage(
@@ -716,7 +797,7 @@ def investigate_threat_intelligence(state: SOCState) -> dict:
             llm = get_intelligence_llm()
 
         # 4. Invoke LLM
-        response = llm.invoke(messages)
+        response = invoke_llm(llm, messages)
 
         # 5. Validate response
         if not isinstance(response, AIMessage):
@@ -809,28 +890,15 @@ def generate_intelligence_findings(state: SOCState) -> dict:
             "intelligence_messages", []
         )
 
-        if not messages or not isinstance(
-            messages[-1], AIMessage
-        ):
+        if completed_batch(messages, evidence_registry, "search_soc_playbooks"):
+            analysis = None
+        elif (messages and isinstance(messages[-1], AIMessage)
+              and messages[-1].content and not messages[-1].tool_calls
+              and not messages[-1].invalid_tool_calls):
+            analysis = messages[-1].content
+        else:
+            raise ValueError("No verified evidence batch or valid final analysis.")
 
-            raise ValueError(
-                "Intelligence analysis is unavailable."
-            )
-
-        last_message = messages[-1]
-
-        # 5. Validate final analysis
-        if (
-            last_message.tool_calls
-            or last_message.invalid_tool_calls
-            or not last_message.content
-        ):
-
-            raise ValueError(
-                "Intelligence analysis is invalid."
-            )
-
-        # 6. Build structured context
         context = {
             "incident_id": state.get(
                 "incident_id"
@@ -839,11 +907,10 @@ def generate_intelligence_findings(state: SOCState) -> dict:
             "investigation_findings":
                 investigation_findings,
 
-            "evidence_registry":
-                evidence_registry,
+            "evidence_registry": prompt_evidence(evidence_registry),
 
             "intelligence_analysis":
-                last_message.content,
+                analysis,
 
             "limitations": state.get(
                 "limitations", []
@@ -854,19 +921,12 @@ def generate_intelligence_findings(state: SOCState) -> dict:
         llm = get_intelligence_structured_llm()
 
         # 8. Generate structured findings
-        response = llm.invoke([
-            SystemMessage(
-                content=INTELLIGENCE_FINDINGS_PROMPT
-            ),
-
-            HumanMessage(
-                content=json.dumps(
-                    context,
-                    indent=2,
-                    default=str,
-                )
-            ),
+        refs = PromptReferences(context, state)
+        response = invoke_llm(llm, [
+            SystemMessage(content=INTELLIGENCE_FINDINGS_PROMPT + GROUNDING + REFERENCE_RULES),
+            HumanMessage(content=refs.content),
         ])
+        response = refs.restore(response)
 
         # 9. Validate structured output
         findings = (
@@ -874,6 +934,8 @@ def generate_intelligence_findings(state: SOCState) -> dict:
                 response
             )
         )
+
+        applicable_actions(findings, state)
 
         # 10. Return state updates
         return {

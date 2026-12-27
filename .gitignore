@@ -50,3 +50,6 @@ explanation.txt
 # Local ML datasets
 /data/raw/
 /data/processed/
+
+# Temporary project review archives
+/phase8_review.zip
