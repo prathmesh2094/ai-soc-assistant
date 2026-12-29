@@ -1,12 +1,19 @@
 from fastapi import FastAPI
-from app.database.connection import engine
-from app.database.models import Base  # <--- THIS LINE IS FAILING
 from app.api.events import router as events_router
+from app.api.auth_windows import router as auth_windows_router
 
-Base.metadata.create_all(bind=engine)
+app = FastAPI(
+    title="AI SOC Assistant",
+    version="2.0.0",
+)
 
-app = FastAPI(title="AI SOC Assistant v1")
+
+# Legacy endpoints
 app.include_router(events_router)
+
+# Authentication window prediction endpoints
+app.include_router(auth_windows_router)
+
 
 @app.get("/")
 def health():

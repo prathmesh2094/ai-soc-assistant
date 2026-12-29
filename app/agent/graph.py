@@ -12,11 +12,11 @@ from langgraph.graph.message import add_messages
 from app.tools.security_tools import (
     search_ip_history,
     check_ip_reputation,
-    get_soc_playbook,
     search_soc_playbooks,
     get_incident_context,
-    get_incident_statistics
+    get_incident_statistics,
 )
+
 from app.schemas.report import InvestigationReportSchema
 import logging
 
@@ -97,8 +97,7 @@ llm = ChatGroq(
 optional_tools = [
     search_ip_history,
     check_ip_reputation,
-    get_soc_playbook,
-    search_soc_playbooks
+    search_soc_playbooks,
 ]
 
 # bind_tools provides tool names, descriptions and input schemas
