@@ -1,5 +1,14 @@
 import pytest
+import json
 
+from unittest.mock import patch
+from sqlalchemy.orm import Session
+
+from app.tools.security_tools import (
+    get_incident_context,
+    get_incident_statistics,
+    search_ip_history,
+)
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 from concurrent.futures import ThreadPoolExecutor
@@ -466,3 +475,204 @@ def test_concurrent_incident_creation():
                 ).delete(synchronize_session=False)
 
         print("Test cleanup completed")
+
+def test_v2_incident_statistics(db):
+
+    source = f"2001:db8::{uuid4().int % 65535:x}"
+
+    # Create 12 linked authentication windows
+    windows = [
+        create_window(db, source, i * 5)
+        for i in range(12)
+    ]
+
+    # Modify the earliest window
+    windows[0].total_attempts = 100
+    windows[0].failed_attempts = 80
+    windows[0].successful_attempts = 20
+    windows[0].failure_ratio = 0.8
+    windows[0].ml_score = 0.99
+
+    db.flush()
+
+    results = correlate_windows(db, windows)
+
+    incident_ids = {
+        result["incident_id"]
+        for result in results
+    }
+
+    assert len(incident_ids) == 1
+
+    incident_id = results[0]["incident_id"]
+
+    def test_session():
+        return Session(
+            bind=db.connection(),
+            join_transaction_mode="create_savepoint",
+        )
+
+    with patch(
+        "app.tools.security_tools.SessionLocal",
+        side_effect=test_session,
+    ):
+
+        context = get_incident_context.invoke({
+            "incident_id": incident_id
+        })
+
+        statistics = get_incident_statistics.invoke({
+            "incident_id": incident_id
+        })
+
+    print("\n--- INCIDENT STATISTICS ---")
+
+    print(json.dumps(
+        statistics,
+        indent=4,
+        default=str,
+    ))
+
+    # Verify context truncation
+    assert context["status"] == "success"
+    assert context["total_windows"] == 12
+    assert context["returned_windows"] == 10
+    assert context["is_truncated"] is True
+
+    assert windows[0].id not in {
+        w["window_id"] for w in context["windows"]
+    }
+
+    print("PASS: Context truncation")
+
+    # Verify complete statistics
+    assert statistics["status"] == "success"
+    assert statistics["total_windows"] == 12
+
+    auth = statistics["authentication_statistics"]
+
+    assert auth["total_attempts"] == 320
+    assert auth["failed_attempts"] == 278
+    assert auth["successful_attempts"] == 42
+
+    print("PASS: Complete window aggregation")
+
+    # Verify failure ratio
+    assert auth["failure_ratio"] == pytest.approx(
+        278 / 320
+    )
+
+    print("PASS: Weighted failure ratio")
+
+    # Verify maximum values
+    assert auth["maximum_failed_logins"] == 80
+    assert auth["max_users_per_window"] == 5
+
+    assert (
+        auth["success_after_failure_observed"]
+        is True
+    )
+
+    print("PASS: Behavioural statistics")
+
+    # Verify ML statistics
+    ml = statistics["ml_statistics"]
+
+    assert ml["highest_ml_score"] == pytest.approx(0.99)
+
+    print("PASS: Highest ML score preserved")
+
+    # Verify temporal statistics
+    timing = statistics["time_statistics"]
+
+    assert timing["window_start_span_seconds"] == 3300
+
+    print("PASS: Temporal statistics")
+
+    print("All incident statistics checks passed")
+
+def test_v2_ip_history(db):
+
+    source = str(
+        IPv6Address(
+            (0x20010DB8 << 96)
+            | (uuid4().int & ((1 << 96) - 1))
+        )
+    )
+
+    # Generate six authentication windows
+    windows = [
+        create_window(db, source, 0, "low"),
+        create_window(db, source, 5, "low"),
+        create_window(db, source, 10, "medium"),
+        create_window(db, source, 15, "high"),
+        create_window(db, source, 20, "medium"),
+        create_window(db, source, 25, "high"),
+    ]
+
+    # Unrelated source IP
+    unrelated = create_window(
+        db, "192.0.2.191", 30, "high"
+    )
+
+    def test_session():
+        return Session(
+            bind=db.connection(),
+            join_transaction_mode="create_savepoint",
+        )
+
+    with patch(
+        "app.tools.security_tools.SessionLocal",
+        side_effect=test_session,
+    ):
+
+        result = search_ip_history.invoke({
+            "source_ip": source
+        })
+
+    print("\n--- IP HISTORY ---")
+
+    print(json.dumps(result, indent=4, default=str))
+
+    assert result["status"] == "success"
+    assert result["source_ip"] == source
+
+    history = result["authentication_history"]
+
+    # Verify retrieval limit
+    assert history["total_windows"] == 6
+    assert history["returned_windows"] == 5
+    assert history["is_truncated"] is True
+
+    print("PASS: Window retrieval limit")
+
+    recent = history["recent_windows"]
+
+    # Verify chronological ordering
+    assert [w["window_id"] for w in recent] == [
+        w.id for w in reversed(windows[1:])
+    ]
+
+    print("PASS: Reverse chronological ordering")
+
+    # Verify all risk levels
+    assert {w["risk_level"] for w in recent} == {
+        "low", "medium", "high"
+    }
+
+    print("PASS: All risk levels retrieved")
+
+    # Verify source isolation
+    assert unrelated.id not in {
+        w["window_id"] for w in recent
+    }
+
+    print("PASS: Source IP isolation")
+
+    # Verify legacy response compatibility
+    assert "total_events" in result
+    assert "recent_events" in result
+
+    print("PASS: Legacy response fields preserved")
+
+    print("All IP history checks passed")

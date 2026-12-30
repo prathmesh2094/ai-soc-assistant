@@ -1,8 +1,17 @@
 import pytest
-
+from app.tools.security_tools import get_incident_context
 from datetime import datetime, timezone, timedelta
 from uuid import uuid4
 from unittest.mock import patch
+import json
+
+from app.agent.nodes.evidence_loader import (
+    load_incident_evidence,
+)
+
+from app.agent.nodes.priority import (
+    assign_initial_priority,
+)
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -378,3 +387,220 @@ def test_ingestion_reuses_incident(client):
     )
 
     print("Cross-request correlation verified")
+
+def test_v2_incident_context(client):
+
+    events = []
+
+    # Generate two authentication windows
+    for offset in [0, 600]:
+
+        for i in range(25):
+
+            events.append(
+                create_event(
+                    source="192.0.2.181",
+                    username=f"user{i % 10}",
+                    status="Fail",
+                    seconds=offset + i * 2,
+                )
+            )
+
+    # Execute the actual ingestion pipeline
+    response = client.post(
+        "/v2/auth/windows/ingest",
+        json={"events": events},
+    )
+
+    assert response.status_code == 200, response.text
+
+    data = response.json()
+
+    assert data["processed_windows"] == 2
+    assert data["incidents_created"] == 1
+    assert data["windows_linked"] == 2
+
+    incident_id = data["incident_ids"][0]
+
+    # Share the test database transaction
+    def test_session():
+        return Session(
+            bind=client.db_connection,
+            join_transaction_mode="create_savepoint",
+        )
+
+    with patch(
+        "app.tools.security_tools.SessionLocal",
+        side_effect=test_session,
+    ):
+
+        result = get_incident_context.invoke({
+            "incident_id": incident_id
+        })
+
+    print("\n--- V2 INCIDENT CONTEXT ---")
+
+    import json
+
+    print(json.dumps(result, indent=4, default=str))
+
+    # Verify evidence structure
+    assert result["status"] == "success"
+    assert result["incident_id"] == incident_id
+
+    assert (
+        result["evidence_source"]
+        == "authentication_windows"
+    )
+
+    assert result["total_windows"] == 2
+    assert result["returned_windows"] == 2
+    assert result["is_truncated"] is False
+
+    # Verify evidence integrity
+    assert sum(
+        w["total_attempts"]
+        for w in result["windows"]
+    ) == 50
+
+    assert all(
+        w["risk_level"] == "high"
+        for w in result["windows"]
+    )
+
+    assert {
+        w["window_id"]
+        for w in result["windows"]
+    } == set(data["window_ids"])
+
+    assert "events" not in result
+
+    print("V2 incident context verification passed")
+
+def test_v2_evidence_to_priority(client):
+
+    events = []
+
+    # Generate two suspicious authentication windows
+    for offset in [0, 600]:
+
+        for i in range(25):
+
+            events.append(
+                create_event(
+                    source="192.0.2.182",
+                    username=f"user{i % 10}",
+                    status="Fail",
+                    seconds=offset + i * 2,
+                )
+            )
+
+    # 1. Execute ingestion pipeline
+    response = client.post(
+        "/v2/auth/windows/ingest",
+        json={"events": events},
+    )
+
+    assert response.status_code == 200, response.text
+
+    ingestion = response.json()
+
+    assert ingestion["inserted_events"] == 50
+    assert ingestion["processed_windows"] == 2
+    assert ingestion["incidents_created"] == 1
+    assert ingestion["windows_linked"] == 2
+
+    incident_id = ingestion["incident_ids"][0]
+
+    print("\n--- INGESTION ---")
+    print(json.dumps(ingestion, indent=4))
+
+    # 2. Share the test database transaction
+    def test_session():
+
+        return Session(
+            bind=client.db_connection,
+            join_transaction_mode="create_savepoint",
+        )
+
+    # 3. Execute actual evidence loader
+    with patch(
+        "app.tools.security_tools.SessionLocal",
+        side_effect=test_session,
+    ):
+
+        evidence = load_incident_evidence({
+            "incident_id": incident_id
+        })
+
+    print("\n--- EVIDENCE LOADER ---")
+
+    print(
+        "Status:",
+        evidence["investigation_status"]
+    )
+
+    print(
+        "Evidence records:",
+        len(evidence["evidence_registry"])
+    )
+
+    print(
+        "Limitations:",
+        evidence["limitations"]
+    )
+
+    assert evidence["investigation_status"] == "evidence_loaded"
+
+    assert len(evidence["evidence_registry"]) == 2
+
+    assert all(
+        record["status"] == "success"
+        for record in evidence["evidence_registry"].values()
+    )
+
+    print("PASS: Evidence registration")
+
+    # 4. Verify statistical evidence
+    statistics = evidence["incident_statistics"]
+
+    auth = statistics["authentication_statistics"]
+
+    assert statistics["total_windows"] == 2
+    assert auth["total_attempts"] == 50
+    assert auth["failed_attempts"] == 50
+    assert auth["successful_attempts"] == 0
+    assert auth["failure_ratio"] == 1.0
+
+    print("PASS: Statistical evidence")
+
+    # 5. Construct graph state
+    state = {
+        "incident_id": incident_id,
+        **evidence,
+    }
+
+    # 6. Execute actual priority node
+    result = assign_initial_priority(state)
+
+    print("\n--- INITIAL PRIORITY ---")
+
+    print(json.dumps(result, indent=4, default=str))
+
+    assert result["priority_status"] == "initial_assigned"
+
+    priority = result["initial_priority"]
+
+    assert priority["score"] == 60
+    assert priority["priority"] == "high"
+
+    breakdown = priority["breakdown"]
+
+    assert breakdown["authentication_score"] == 20
+    assert breakdown["ml_score"] == 30
+    assert breakdown["recurrence_score"] == 5
+    assert breakdown["behavioural_score"] == 5
+
+    print("PASS: V2 priority node")
+
+    print("\nDatabase-to-priority integration passed")

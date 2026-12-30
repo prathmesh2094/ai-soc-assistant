@@ -11,19 +11,62 @@ from ipaddress import ip_address
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy import func
 from app.rag.retrieval import adaptive_search
+
+from sqlalchemy.orm import Session
+from app.database.models import  AuthenticationWindow, IncidentWindow
 import logging
 
 logger = logging.getLogger(__name__)
 
+def get_authentication_ip_history(db: Session, source_ip: str,) -> dict:
 
+    query = db.query(AuthenticationWindow).filter(
+        AuthenticationWindow.source == source_ip
+    )
+
+    total_windows = query.count()
+
+    recent_windows = (
+        query.order_by(
+            AuthenticationWindow.window_start.desc(),
+            AuthenticationWindow.id.desc(),
+        )
+        .limit(5)
+        .all()
+    )
+
+    return {
+        "total_windows": total_windows,
+        "returned_windows": len(recent_windows),
+        "is_truncated": total_windows > len(recent_windows),
+
+        "recent_windows": [
+            {
+                "window_id": w.id,
+                "window_start": w.window_start.isoformat(),
+                "total_attempts": w.total_attempts,
+                "failed_attempts": w.failed_attempts,
+                "successful_attempts": w.successful_attempts,
+                "failure_ratio": w.failure_ratio,
+                "unique_users": w.unique_users,
+                "unique_destinations": w.unique_destinations,
+                "max_consecutive_failures":w.max_consecutive_failures,
+                "success_after_failure": w.success_after_failure,
+                "ml_score": round(w.ml_score, 4),
+                "risk_level": w.risk_level,
+            }
+
+            for w in recent_windows
+        ],
+    }
 @tool
 def search_ip_history(source_ip: str) -> dict:
     """
-    Retrieves the total event count and five most recent
-    security events associated with a source IP address.
-
-    Use this tool to investigate historical activity.
-    Previous activity alone does not establish malicious intent.
+    Retrieves security activity associated with a source IP.
+    Returns legacy security event counts and recent events, together with authentication window counts and up to five recent authentication windows.
+    Use this tool to investigate recurring authentication patterns and broader source IP activity.
+    Results may include the current incident, unrelated activity, or activity occurring after the incident.
+    Historical activity alone does not establish malicious intent.
     """
 
     # 1. Validate input
@@ -53,11 +96,18 @@ def search_ip_history(source_ip: str) -> dict:
             SecurityEvent.id.desc()
         ).limit(5).all()
 
+        authentication_history = (
+            get_authentication_ip_history(
+                db,
+                source_ip,
+            )
+        )
         # 6. Construct structured output
         return {
             "status": "success",
             "source_ip": source_ip,
             "total_events": total_events,
+            "authentication_history":authentication_history,
             "recent_events": [
                 {
                     "event_id": e.id,
@@ -266,16 +316,71 @@ def search_soc_playbooks(query: str) -> dict:
         },
     }
 
+def get_authentication_window_context( db: Session, incident_id: str,) -> dict | None:
+
+    query = (
+        db.query(AuthenticationWindow)
+        .join(
+            IncidentWindow,
+            AuthenticationWindow.id == IncidentWindow.window_id,
+        )
+        .filter(
+            IncidentWindow.incident_id == incident_id
+        )
+    )
+
+    total_windows = query.count()
+
+    if total_windows == 0:
+        return None
+
+    windows = (
+        query.order_by(
+            AuthenticationWindow.window_start.desc(),
+            AuthenticationWindow.id.desc(),
+        )
+        .limit(10)
+        .all()
+    )
+
+    return {
+        "evidence_source": "authentication_windows",
+        "total_windows": total_windows,
+        "returned_windows": len(windows),
+        "is_truncated": total_windows > len(windows),
+
+        "windows": [
+            {
+                "window_id": w.id,
+                "window_start": w.window_start.isoformat(),
+                "source": w.source,
+                "total_attempts": w.total_attempts,
+                "failed_attempts": w.failed_attempts,
+                "successful_attempts": w.successful_attempts,
+                "failure_ratio": w.failure_ratio,
+                "unique_users": w.unique_users,
+                "unique_destinations": w.unique_destinations,
+                "max_consecutive_failures":w.max_consecutive_failures,
+                "success_after_failure": w.success_after_failure,
+                "attempt_duration": w.attempt_duration,
+                "avg_time_between_attempts": w.avg_time_between_attempts,
+                "ml_score": round(w.ml_score, 4),
+                "ml_class": w.ml_class,
+                "risk_level": w.risk_level,
+                "model_version": w.model_version,
+            }
+            for w in windows
+        ],
+    }
 
 @tool
 def get_incident_context(incident_id: str) -> dict:
     """
-    Retrieves incident details and up to ten recent
-    security events associated with a specific incident.
-
-    Use this tool to obtain incident-specific evidence.
-    Returned events are a limited sample, not the
-    complete incident history.
+    Retrieves incident details and associated security evidence.
+    For authentication incidents, returns up to ten recent aggregated authentication windows containing behavioural features, ML predictions and risk classifications.
+    For legacy incidents, returns up to ten recent security events.
+    Returned records may represent a limited sample.
+    Use incident statistics for complete incident-level counts.
     """
 
     # 1. Validate incident ID
@@ -302,6 +407,34 @@ def get_incident_context(incident_id: str) -> dict:
                 "message": "Incident does not exist"
             }
 
+                # Retrieve V2 authentication evidence
+        window_context = get_authentication_window_context(
+            db,
+            incident_id,
+        )
+
+        if window_context is not None:
+
+            return {
+                "status": "success",
+                "incident_id": incident.id,
+                "source_ip": incident.source_ip,
+                "destination_asset": incident.destination_asset,
+                "incident_status": incident.status,
+                "investigation_status":incident.investigation_status,
+                "created_at": (
+                    incident.created_at.isoformat()
+                    if incident.created_at else None
+                ),
+
+                "last_updated": (
+                    incident.last_updated.isoformat()
+                    if incident.last_updated else None
+                ),
+
+                **window_context,
+            }
+
         # 3. Retrieve associated security events
         query = db.query(SecurityEvent).join(
             IncidentEvent,
@@ -322,6 +455,7 @@ def get_incident_context(incident_id: str) -> dict:
         # 6. Return structured context
         return {
             "status": "success",
+            "evidence_source": "security_events",
             "incident_id": incident.id,
             "source_ip": incident.source_ip,
             "destination_asset": incident.destination_asset,
@@ -372,16 +506,121 @@ def get_incident_context(incident_id: str) -> dict:
     finally:
         db.close()
 
+def get_authentication_window_statistics(db: Session,  incident_id: str,) -> dict | None:
+
+    w = AuthenticationWindow
+
+    # Calculate statistics across all linked windows
+    stats = (
+        db.query(
+            func.count(w.id).label("total_windows"),
+            func.sum(w.total_attempts).label("total_attempts"),
+            func.sum(w.failed_attempts).label( "failed_attempts"),
+            func.sum(w.successful_attempts).label( "successful_attempts"),
+            func.max(w.failed_attempts).label("maximum_failed_logins"),
+            func.max(w.unique_users).label("max_users_per_window"),
+            func.max(w.unique_destinations).label("max_destinations_per_window"),
+            func.max(w.max_consecutive_failures).label("max_consecutive_failures"),
+            func.max(w.success_after_failure).label( "success_after_failure"),
+            func.max(w.ml_score).label( "highest_ml_score"),
+            func.min(w.window_start).label( "first_window"),
+            func.max(w.window_start).label("last_window"),
+            func.array_agg(w.window_start).label("window_starts"),
+        )
+        .join(
+            IncidentWindow,
+            w.id == IncidentWindow.window_id,
+        )
+        .filter(
+            IncidentWindow.incident_id == incident_id
+        )
+        .one()
+    )
+
+    if stats.total_windows == 0:
+        return None
+
+    # Calculate overall failure ratio
+    failure_ratio = (
+        stats.failed_attempts / stats.total_attempts
+    )
+    # Calculate temporal relationships between linked windows
+    window_minutes = 5
+    window_seconds = window_minutes * 60
+
+    window_starts = sorted(stats.window_starts)
+
+    gaps = []
+
+    for previous, current in zip( window_starts, window_starts[1:], ):
+        difference = (
+            current - previous
+        ).total_seconds()
+
+        gap = difference - window_seconds
+
+        if gap > 0:
+            gaps.append(gap)
+    return {
+        "status": "success",
+        "incident_id": incident_id,
+        "evidence_source": "authentication_windows",
+        "total_windows": stats.total_windows,
+
+        "authentication_statistics": {
+            "total_attempts": stats.total_attempts,
+            "failed_attempts": stats.failed_attempts,
+            "successful_attempts": stats.successful_attempts,
+            "failure_ratio": round(failure_ratio, 6),
+            "maximum_failed_logins": stats.maximum_failed_logins,
+            "max_users_per_window": stats.max_users_per_window,
+            "max_destinations_per_window": stats.max_destinations_per_window,
+            "max_consecutive_failures_per_window": stats.max_consecutive_failures,
+            "success_after_failure_observed":bool(stats.success_after_failure),
+        },
+
+        "ml_statistics": {
+            "highest_ml_score": round( float(stats.highest_ml_score), 4),
+        },
+
+        "time_statistics": {
+            "first_window_start": stats.first_window.isoformat(),
+            "last_window_start": stats.last_window.isoformat(),
+
+            "window_start_span_seconds": (
+                stats.last_window - stats.first_window
+            ).total_seconds(),
+
+            "window_duration_minutes": window_minutes,
+
+            "all_windows_consecutive": (
+                len(gaps) == 0
+                if stats.total_windows > 1
+                else None
+            ),
+
+            "gaps_between_windows": len(gaps),
+
+            "maximum_gap_seconds": max(gaps, default=0),
+        },
+
+        "limitations": [
+            "Gaps between linked windows do not prove inactivity.",
+            "Statistics cover linked authentication windows only.",
+            "Incident-wide distinct usernames and destinations "
+            "cannot be determined from window counts alone.",
+            "ML scores represent model estimates.",
+        ],
+    }
+
 
 @tool
 def get_incident_statistics(incident_id: str) -> dict:
     """
-    Calculates aggregate statistics across all security
-    events associated with a specific incident.
-
-    Use this tool for incident-wide numerical analysis.
-    ML predictions represent model estimates, not
-    confirmed attack classifications.
+    Calculates incident-wide statistics across all associated authentication windows or legacy events.
+    Use this tool for complete numerical analysis.
+    Authentication window statistics contain aggregated behavioural features and ML predictions.
+    ML predictions are estimates and do not independently establish malicious activity.
     """
 
     # 1. Validate incident ID
@@ -407,7 +646,16 @@ def get_incident_statistics(incident_id: str) -> dict:
                 "status": "not_found",
                 "incident_id": incident_id
             }
+        # Retrieve V2 authentication statistics
+        window_statistics = (
+            get_authentication_window_statistics(
+                db,
+                incident_id,
+            )
+        )
 
+        if window_statistics is not None:
+            return window_statistics
         # 3. Identify unique associated event IDs
         event_ids = db.query(
             IncidentEvent.event_id

@@ -5,14 +5,51 @@ from ipaddress import ip_address
 
 
 REFERENCE_RULES = """
-total_events counts event records, never login attempts. Use event_counts when
-present. A sum of failed_logins is a reported count, not proven unique attempts.
-Never assume non-overlapping windows, consecutive attempts or zero successes.
-ML class 1 alone indicates suspicion, not a specific attack.
-Use only the short evidence_registry keys (E1, E2, ...) in evidence_ids.
-Do not write IDs in prose. The application restores permanent IDs.
-When external_ip_lookup_applicable is false, do not recommend external IP
-reputation checks or intelligence feed lookups. Prefer internal logs.
+Evidence interpretation:
+
+For legacy security events:
+- total_events counts event records, not login attempts.
+- Use event_counts when available.
+- Summed failed_logins are reported counts, not proven unique authentication attempts.
+
+For authentication windows:
+- total_windows counts aggregated authentication windows.
+- total_attempts counts individual authentication attempts.
+- Use incident statistics for complete numerical totals.
+- Context windows may contain only a limited sample.
+
+Authentication outcomes:
+- successful_attempts = 0 means no successful logins were recorded within the linked windows.
+- Missing or null successful_attempts means the successful login count is unknown.
+- Successful authentication alone does not prove compromise.
+
+Temporal interpretation:
+- Use time_statistics to determine window relationships.
+- Describe windows as consecutive only when all_windows_consecutive is true.
+- A gap between linked windows does not prove inactivity.
+- Window start span does not establish attack duration.
+
+User and destination interpretation:
+- Distinct user and destination counts are per window.
+- Never sum these counts across windows.
+- Never assume the same users or destinations occur across multiple windows.
+
+IP history:
+- IP history may contain current incident evidence, unrelated activity or later activity.
+- Do not double-count overlapping evidence.
+
+General evidence rules:
+- Never invent missing evidence.
+- Distinguish explicitly recorded zero values from missing data.
+- ML scores and classifications indicate suspicion. They do not independently prove malicious activity.
+- RAG knowledge provides guidance, not incident proof.
+
+Use only short evidence_registry keys (E1, E2, ...)
+in evidence_ids.
+Do not write IDs in prose.
+The application restores permanent IDs.
+
+When external_ip_lookup_applicable is false, do not recommend external IP reputation checks or intelligence feed lookups. Prefer internal logs.
 Flag any such recommendation when reviewing the report.
 """
 

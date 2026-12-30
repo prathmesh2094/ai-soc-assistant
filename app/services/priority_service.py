@@ -3,6 +3,7 @@ from app.schemas.priority import PriorityBreakdown,PriorityResult
 from app.schemas.priority import FinalPriorityResult
 from app.schemas.report import MultiAgentReportSchema
 from app.schemas.validation import ValidationResult
+from app.schemas.priority import AuthenticationPriorityBreakdown
 
 def score_event_severity(severity: int) -> int:
 
@@ -175,6 +176,159 @@ def extract_ml_score(incident_context: dict,) -> int:
 
     return max(scores)
 
+def score_authentication_intensity(failed_attempts: int,) -> int:
+
+    if type(failed_attempts) is not int or failed_attempts < 0:
+        raise ValueError("Invalid failed attempt count.")
+
+    if failed_attempts >= 50:
+        return 35
+
+    if failed_attempts >= 30:
+        return 30
+
+    if failed_attempts >= 20:
+        return 20
+
+    if failed_attempts >= 10:
+        return 10
+
+    if failed_attempts >= 5:
+        return 5
+
+    return 0
+
+def score_authentication_ml(ml_score: float) -> int:
+
+    if (
+        type(ml_score) not in (int, float)
+        or not math.isfinite(ml_score)
+        or not 0 <= ml_score <= 1
+    ):
+        raise ValueError("Invalid ML score.")
+
+    if ml_score >= 0.90:
+        return 30
+
+    if ml_score >= 0.75:
+        return 20
+
+    if ml_score >= 0.60:
+        return 15
+
+    if ml_score >= 0.40:
+        return 10
+
+    if ml_score >= 0.20:
+        return 5
+
+    return 0
+
+
+def score_authentication_behaviour(max_users: int,max_destinations: int,success_after_failure: bool,) -> int:
+
+    if type(max_users) is not int or max_users < 1:
+        raise ValueError("Invalid user count.")
+
+    if (
+        type(max_destinations) is not int
+        or max_destinations < 1
+    ):
+        raise ValueError("Invalid destination count.")
+
+    if type(success_after_failure) is not bool:
+        raise ValueError("Invalid behavioural indicator.")
+
+    score = 0
+
+    if max_users >= 5:
+        score += 5
+
+    if max_destinations >= 3:
+        score += 5
+
+    if success_after_failure:
+        score += 5
+
+    return score
+
+def calculate_authentication_priority(incident_context: dict,incident_statistics: dict,) -> PriorityResult:
+
+    # 1. Verify window consistency
+    total_windows = incident_statistics.get("total_windows")
+
+    if type(total_windows) is not int or total_windows < 1:
+        raise ValueError("Invalid authentication window count.")
+
+    if total_windows != incident_context.get("total_windows"):
+        raise ValueError("Authentication window counts differ.")
+
+    # 2. Extract statistical evidence
+    auth = incident_statistics.get(
+        "authentication_statistics", {}
+    )
+
+    ml = incident_statistics.get(
+        "ml_statistics", {}
+    )
+
+    # 3. Calculate individual contributions
+    authentication_score = score_authentication_intensity(
+        auth.get("maximum_failed_logins")
+    )
+
+    ml_score = score_authentication_ml(
+        ml.get("highest_ml_score")
+    )
+
+    recurrence_score = score_incident_recurrence(
+        total_windows
+    )
+
+    behavioural_score = score_authentication_behaviour(
+        auth.get("max_users_per_window"),
+        auth.get("max_destinations_per_window"),
+        auth.get("success_after_failure_observed"),
+    )
+
+    # 4. Construct priority breakdown
+    breakdown = AuthenticationPriorityBreakdown(
+        authentication_score=authentication_score,
+        ml_score=ml_score,
+        recurrence_score=recurrence_score,
+        behavioural_score=behavioural_score,
+    )
+
+    # 5. Calculate total priority
+    total_score = sum(
+        breakdown.model_dump().values()
+    )
+
+    priority = classify_priority_score(total_score)
+
+    # 6. Explain scoring decisions
+    reasons = [
+        f"Authentication intensity: {authentication_score}/35.",
+        f"ML prediction: {ml_score}/30.",
+        f"Window recurrence: {recurrence_score}/20.",
+        f"Behavioural indicators: {behavioural_score}/15.",
+    ]
+
+    # 7. Preserve evidence limitations
+    limitations = list(
+        incident_statistics.get("limitations") or []
+    )
+
+    # 8. Return validated priority
+    return PriorityResult(
+        score=total_score,
+        priority=priority,
+        breakdown=breakdown,
+        reasons=reasons,
+        limitations=limitations,
+        requires_human_review=(priority == "critical"),
+    )
+
 def calculate_initial_priority(incident_context: dict,incident_statistics: dict,) -> PriorityResult:
 
     reasons = []
@@ -200,7 +354,30 @@ def calculate_initial_priority(incident_context: dict,incident_statistics: dict,
         raise ValueError(
             "Incident evidence identity mismatch."
         )
+    # Identify evidence sources
+    context_source = incident_context.get(
+        "evidence_source"
+    )
 
+    statistics_source = incident_statistics.get(
+        "evidence_source"
+    )
+
+    # Prevent mixing V1 and V2 evidence
+    if (
+        context_source == "authentication_windows"
+        or statistics_source == "authentication_windows"
+    ):
+
+        if context_source != statistics_source:
+            raise ValueError(
+                "Incident evidence sources are inconsistent."
+            )
+
+        return calculate_authentication_priority(
+            incident_context,
+            incident_statistics,
+        )
     total_events = incident_statistics.get(
         "total_events"
     )

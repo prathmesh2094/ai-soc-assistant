@@ -10,12 +10,18 @@ class PriorityBreakdown(BaseModel):
     ml_score: int = Field(ge=0, le=20)
     recurrence_score: int = Field(ge=0, le=20)
 
+class AuthenticationPriorityBreakdown(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    authentication_score: int = Field(ge=0, le=35)
+    ml_score: int = Field( ge=0, le=30)
+    recurrence_score: int = Field(ge=0, le=20)
+    behavioural_score: int = Field( ge=0, le=15)
 
 class PriorityResult(BaseModel):
     model_config = ConfigDict(extra="forbid")
     score: int = Field(ge=0, le=100)
     priority: PriorityLevel
-    breakdown: PriorityBreakdown
+    breakdown: PriorityBreakdown | AuthenticationPriorityBreakdown
     reasons: list[str] = Field(default_factory=list)
     limitations: list[str] = Field(default_factory=list)
     requires_human_review: bool = False
@@ -23,12 +29,7 @@ class PriorityResult(BaseModel):
     @model_validator(mode="after")
     def validate_priority_consistency(self):
 
-        expected_score = (
-            self.breakdown.severity_score
-            + self.breakdown.authentication_score
-            + self.breakdown.ml_score
-            + self.breakdown.recurrence_score
-        )
+        expected_score = sum( self.breakdown.model_dump().values())
 
         if self.score != expected_score:
             raise ValueError(

@@ -9,35 +9,68 @@ from app.tools.security_tools import (
 
 logger = logging.getLogger(__name__)
 
-def create_evidence_record(result: dict,evidence_type: str,source: str,) -> EvidenceRecord:
+def create_evidence_record(result: dict,evidence_type: str, source: str,) -> EvidenceRecord:
 
     status = result.get("status")
     limitations = []
 
     if status == "success":
+
+        # Preserve limitations supplied by the tool
+        limitations.extend(
+            result.get("limitations") or []
+        )
+
+        # Identify the evidence format
+        is_v2 = (
+            result.get("evidence_source")
+            == "authentication_windows"
+        )
+
+        if is_v2:
+            count = result.get("total_windows")
+            record_name = "authentication window"
+        else:
+            count = result.get("total_events")
+            record_name = "security event"
+
+        # Handle incomplete evidence samples
         if result.get("is_truncated"):
             limitations.append(
-                "Only a limited sample of incident "
-                "events was retrieved."
+                f"Only a limited sample of "
+                f"{record_name}s was retrieved."
             )
 
-        # Count incident records, not individual attempts within an event.
-        count = result.get("total_events")
+        # Handle single-record evidence
         if type(count) is int and count == 1:
-            limitations.append(
-                "Only one incident event is recorded. This event alone cannot "
-                "establish recurrence across separate events or a login trend."
-            )
 
-        if result.get("total_events") == 0:
+            if is_v2:
+                limitations.append(
+                    "Only one authentication window is "
+                    "available. Recurrence across separate "
+                    "windows cannot be established."
+                )
+
+            else:
+                limitations.append(
+                    "Only one incident event is recorded. "
+                    "This event alone cannot establish "
+                    "recurrence across separate events "
+                    "or a login trend."
+                )
+
+        # Handle missing evidence
+        if count == 0:
             status = "no_results"
+
             limitations.append(
-                "No associated security events were found."
+                f"No associated {record_name}s were found."
             )
 
         data = result
 
     else:
+
         status = (
             "unavailable"
             if status in ("not_found", "unavailable")
@@ -57,7 +90,7 @@ def create_evidence_record(result: dict,evidence_type: str,source: str,) -> Evid
         collected_by="evidence_loader",
         status=status,
         data=data,
-        limitations=limitations,
+        limitations=list(dict.fromkeys(limitations)),
     )
 
 def execute_evidence_tool(evidence_tool,incident_id: str,) -> dict:
